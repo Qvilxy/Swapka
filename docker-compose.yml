@@ -21,7 +21,7 @@ services:
       timeout: 5s
       retries: 5
 
-  # Твой ASP.NET Core API
+  # ASP.NET Core API
   api:
     build:
       context: ./backend/Swapka.Api
