@@ -18,11 +18,15 @@ let indicatorPhysics = {
 function navigateTo(screenId, data = null) {
     try { closeMessageActions(); } catch(e) {}
     const currentScreen = getCurrentScreenId();
-    
+
+    // Пушим только при реальной смене экрана и без дублей подряд
     if (currentScreen && currentScreen !== screenId) {
-        navStack.push(currentScreen);
+        if (navStack[navStack.length - 1] !== currentScreen) {
+            navStack.push(currentScreen);
+        }
     }
 
+    // Скрываем все экраны
     document.querySelectorAll('.page, .chat-screen, .detail-modal').forEach(el => {
         el.classList.remove('active');
     });
@@ -37,8 +41,11 @@ function navigateTo(screenId, data = null) {
     else if (screenId === 'chat') targetEl = document.getElementById('chatScreen');
     else if (screenId === 'detail') targetEl = document.getElementById('detailModal');
 
-    if (targetEl) targetEl.classList.add('active');
+    if (targetEl) {
+        targetEl.classList.add('active');
+    }
 
+    // Управление видимостью навбара
     const bottomNav = document.getElementById('bottomNav');
     if (mainTabs.includes(screenId)) {
         if (bottomNav) bottomNav.classList.remove('hidden');
@@ -61,6 +68,7 @@ function navigateTo(screenId, data = null) {
 
     updateTelegramBackButton();
     
+    // Обновление данных при переходе
     try {
         if (screenId === 'messages') renderMessages();
         if (screenId === 'profile') renderMyAds();
@@ -70,6 +78,13 @@ function navigateTo(screenId, data = null) {
         if (screenId === 'otherProfile' && data) renderOtherProfile(data);
     } catch(e) { console.warn('Render error:', e); }
 
+    // Основные табы сбрасывают историю навигации
+    if (['home', 'messages', 'profile'].includes(screenId)) {
+        navStack.length = 0;
+        navStack.push(screenId);
+    }
+
+    // Сброс скролла активной страницы
     const activePage = document.querySelector('.page.active');
     if (activePage) activePage.scrollTop = 0;
 }
@@ -98,7 +113,7 @@ function goBack() {
     }
 
     navStack.pop();
-    const previousScreen = navStack[navStack.length - 1];
+    const previousScreen = navStack[navStack.length - 1] || 'home';
     
     document.querySelectorAll('.page, .chat-screen, .detail-modal').forEach(el => {
         el.classList.remove('active');
@@ -182,7 +197,9 @@ function updateTelegramBackButton() {
         } else {
             tg.BackButton.show();
         }
-    } catch(e) {}
+    } catch(e) {
+        // Вне Telegram BackButton может не работать — игнорируем
+    }
 }
 
 // --- INDICATOR PHYSICS ---
@@ -239,11 +256,9 @@ function switchTab(tab, index) {
     }, 50);
 }
 
-// --- ГЛАВНОЕ ИСПРАВЛЕНИЕ: ДЕЛЕГИРОВАНИЕ СОБЫТИЙ ---
-// Вместо привязки к конкретным элементам (которых ещё нет),
-// слушаем клики на всём документе и проверяем, был ли клик по .nav-item
+// --- ДЕЛЕГИРОВАНИЕ СОБЫТИЙ (работает даже если элементы появятся позже) ---
 function setupNavigationEvents() {
-    // Делегирование кликов — работает даже если элементы появятся позже
+    // Клики по табам через делегирование
     document.addEventListener('click', function(e) {
         const navItem = e.target.closest('.nav-item');
         if (!navItem) return;
@@ -258,7 +273,7 @@ function setupNavigationEvents() {
         }
     });
 
-    // Touch events для физики индикатора (тоже через делегирование)
+    // Touch events для физики индикатора (через делегирование)
     document.addEventListener('touchstart', function(e) {
         const navPill = e.target.closest('#navPill');
         if (!navPill) return;
@@ -387,7 +402,7 @@ function setupEdgeSwipe() {
     }, { passive: true });
 }
 
-// Telegram Back Button Handler
+// Telegram Back Button Handler (безопасная версия)
 try {
     tg.BackButton.onClick(() => {
         try {
@@ -412,6 +427,10 @@ try {
                 return;
             }
             goBack();
-        } catch(e) {}
+        } catch(e) {
+            console.warn('BackButton handler error:', e);
+        }
     });
-} catch(e) {}
+} catch(e) {
+    // Вне Telegram BackButton не поддерживается — игнорируем
+}

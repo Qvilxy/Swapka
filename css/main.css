@@ -4,7 +4,7 @@
 
 :root {
     /* Каркас */
-    --header-height: 84px;
+    --header-height: 71px;
     --nav-height: 84px;
     --danger-color: #FF3B30;
     --warning-color: #FF9F0A;
@@ -227,7 +227,7 @@ body {
 
 .app-header .header-logo,
 .header-logo {
-    height: 130px;
+    height: 169px;
     width: auto;
     max-width: none;
     max-height: none;
@@ -1274,12 +1274,9 @@ body {
 
 .detail-modal {
     position: fixed;
-    top: var(--header-height);  /* Было: inset: 0 */
-    left: 0;
-    right: 0;
-    bottom: 0;
+    inset: 0;
     background: var(--bg-primary);
-    z-index: 200;
+    z-index: 2000;
     display: none;
     overflow-y: auto;
     max-width: 430px;
@@ -1295,16 +1292,16 @@ body {
     to { opacity: 1; transform: scale(1); }
 }
 
-/* .detail-header-spacer {
-    height: calc(var(--header-height) + env(safe-area-inset-top));
+.detail-header-spacer {
+    height: 68px;
     width: 100%;
-} */
+}
 
 .detail-top-actions {
     position: fixed;
-    top: calc(var(--header-height) + 12px);
+    top: calc(12px + env(safe-area-inset-top));
     left: 0; right: 0;
-    z-index: 210;
+    z-index: 2100;
     display: flex; justify-content: center; gap: 16px;
     pointer-events: none;
     max-width: 430px; margin: 0 auto;

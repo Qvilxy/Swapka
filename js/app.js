@@ -123,10 +123,13 @@ function initDetailSwipeToClose() {
 // ============================================================
 
 function bindEvents() {
-    const openCreateBtn = document.getElementById('openCreateBtn');
-    if (openCreateBtn) {
-        openCreateBtn.addEventListener('click', () => openCreateModal(null));
-    }
+    // Делегирование для кнопки создания — работает всегда
+    document.addEventListener('click', (e) => {
+        const btn = e.target.closest('#openCreateBtn');
+        if (!btn) return;
+        e.preventDefault();
+        openCreateModal(null);
+    });
 
     const searchInput = document.getElementById('searchInput');
     if (searchInput) {
