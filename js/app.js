@@ -36,7 +36,7 @@ async function appendComponent(selector, url) {
 }
 
 // ============================================================
-// HELPERS
+// HELPERS & NAVBAR TOGGLE
 // ============================================================
 
 function setRandomSearchPlaceholder() {
@@ -54,6 +54,16 @@ function removeAttachedPhoto() {
     attachedChatPhoto = null;
     const preview = document.getElementById('attachedPhotoPreview');
     if (preview) preview.style.display = 'none';
+}
+
+// Функция управления видимостью навбара
+function toggleNavBar(show) {
+    // Пробуем найти по ID bottomNav или nav-container
+    const nav = document.getElementById('bottomNav') || document.getElementById('nav-container');
+    if (nav) {
+        if (show) nav.classList.remove('hidden');
+        else nav.classList.add('hidden');
+    }
 }
 
 // ============================================================
@@ -123,7 +133,16 @@ function initDetailSwipeToClose() {
 // ============================================================
 
 function bindEvents() {
-    // Делегирование для кнопки создания — работает всегда
+    // Прямая привязка к кнопке создания
+    const createBtn = document.getElementById('openCreateBtn');
+    if (createBtn) {
+        createBtn.onclick = (e) => {
+            e.preventDefault();
+            openCreateModal(null);
+        };
+    }
+
+    // Дублирующее делегирование
     document.addEventListener('click', (e) => {
         const btn = e.target.closest('#openCreateBtn');
         if (!btn) return;
@@ -131,6 +150,22 @@ function bindEvents() {
         openCreateModal(null);
     });
 
+    // Закрытие модалок по клику на затемненный фон (Оверлей)
+    const createOverlay = document.getElementById('createModal');
+    if (createOverlay) {
+        createOverlay.addEventListener('click', (e) => {
+            if (e.target === createOverlay) closeCreateModal();
+        });
+    }
+
+    const reviewsOverlay = document.getElementById('reviewsModal');
+    if (reviewsOverlay) {
+        reviewsOverlay.addEventListener('click', (e) => {
+            if (e.target === reviewsOverlay) closeReviewsModal();
+        });
+    }
+
+    // Поиск
     const searchInput = document.getElementById('searchInput');
     if (searchInput) {
         let searchTimeout;
@@ -140,6 +175,7 @@ function bindEvents() {
         });
     }
 
+    // Чат ввод
     const chatInput = document.getElementById('chatInput');
     if (chatInput) {
         chatInput.addEventListener('keypress', (e) => {
@@ -147,6 +183,7 @@ function bindEvents() {
         });
     }
 
+    // Просмотрщик фото
     const viewer = document.getElementById('fullscreenViewer');
     if (viewer) {
         viewer.addEventListener('click', (e) => {
@@ -154,6 +191,7 @@ function bindEvents() {
         });
     }
 
+    // Клавиатура Escape
     document.addEventListener('keydown', (e) => {
         if (e.key !== 'Escape') return;
         const fs = document.getElementById('fullscreenViewer');
@@ -187,7 +225,7 @@ async function initApp() {
         setupNavigationEvents();
         setupEdgeSwipe();
 
-        // 3. Остальное в try/catch, чтобы не ломать навигацию
+        // 3. Остальное в try/catch
         try { setupTheme(); } catch(e) { console.warn('Theme error:', e); }
         try { setupProfile(); } catch(e) { console.warn('Profile error:', e); }
 
@@ -227,6 +265,54 @@ async function initApp() {
 
 document.addEventListener('DOMContentLoaded', initApp);
 
+// Функция для закрытия модалок свайпом вниз
+function initSwipeDownToClose(modalId, contentId, closeCallback) {
+    const modal = document.getElementById(modalId);
+    const content = document.getElementById(contentId);
+    
+    if (!modal || !content) return;
+
+    let startY = 0;
+    let currentY = 0;
+    let isDragging = false;
+
+    content.addEventListener('touchstart', (e) => {
+        if (content.scrollTop === 0) {
+            startY = e.touches[0].clientY;
+            isDragging = true;
+            content.style.transition = 'none';
+        }
+    }, { passive: true });
+
+    content.addEventListener('touchmove', (e) => {
+        if (!isDragging) return;
+        currentY = e.touches[0].clientY;
+        const diff = currentY - startY;
+        
+        if (diff > 0) {
+            modal.style.transform = `translateY(${diff}px)`;
+        }
+    }, { passive: true });
+
+    content.addEventListener('touchend', () => {
+        if (!isDragging) return;
+        isDragging = false;
+        
+        const diff = currentY - startY;
+        modal.style.transition = 'transform 0.3s ease';
+        
+        if (diff > 100) {
+            modal.style.transform = 'translateY(100%)';
+            setTimeout(() => {
+                closeCallback();
+                modal.style.transform = '';
+            }, 300);
+        } else {
+            modal.style.transform = 'translateY(0)';
+        }
+    });
+}
+
 // ============================================================
 // EXPORT
 // ============================================================
@@ -245,5 +331,6 @@ Object.assign(window, {
     setReviewRating, checkReviewForm, submitReview, complainReview,
     deleteReview, showReviewOptions,
     openFullscreenViewer, closeFullscreenViewer, showToast,
-    renderAds, renderMyAds, renderFavorites, refreshAdsCache
+    renderAds, renderMyAds, renderFavorites, refreshAdsCache,
+    toggleNavBar // Экспортируем функцию управления навбаром
 });

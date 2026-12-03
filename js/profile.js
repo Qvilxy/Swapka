@@ -34,7 +34,7 @@ function updateThemeIcon(isDark) {
 }
 
 // ============================================================
-// PROFILE SETUP (безопасная версия)
+// PROFILE SETUP & RENDERING
 // ============================================================
 
 function setupProfile() {
@@ -62,8 +62,35 @@ function setupProfile() {
         }
 
         updateProfileStars(currentUser.id, 'myProfileStars');
+        
+        // Рендерим объявления при загрузке профиля
+        renderMyAds();
     } catch (e) {
         console.warn('setupProfile error:', e);
+    }
+}
+
+// Функция рендера моих объявлений (исправленная)
+function renderMyAds() {
+    const grid = document.getElementById('myAdsGrid');
+    const empty = document.getElementById('myAdsEmpty');
+    
+    if (!grid || !empty) return;
+
+    // Фильтруем объявления текущего пользователя
+    const myAds = adsCache.filter(a => String(a.userId) === String(currentUser.id));
+
+    if (myAds.length > 0) {
+        // Есть объявления: показываем сетку, скрываем пустое состояние
+        grid.innerHTML = '';
+        myAds.forEach(ad => grid.appendChild(createAdCard(ad)));
+        grid.style.display = 'grid';
+        empty.style.display = 'none';
+    } else {
+        // Нет объявлений: скрываем сетку, показываем центрированное сообщение
+        grid.innerHTML = '';
+        grid.style.display = 'none';
+        empty.style.display = 'flex';
     }
 }
 
@@ -122,6 +149,10 @@ function openReviewsModal(userId) {
     renderReviewsList(userId);
     hideReviewForm();
     modal.classList.add('active');
+    
+    // СКРЫВАЕМ НАВБАР ПРИ ОТКРЫТИИ
+    toggleNavBar(false);
+    
     tg.BackButton.show();
     if (tg.HapticFeedback) tg.HapticFeedback.impactOccurred('medium');
 }
@@ -130,6 +161,10 @@ function closeReviewsModal() {
     const modal = document.getElementById('reviewsModal');
     if (modal) modal.classList.remove('active');
     currentReviewUserId = null;
+    
+    // ПОКАЗЫВАЕМ НАВБАР ОБРАТНО
+    toggleNavBar(true);
+    
     updateTelegramBackButton();
 }
 
@@ -243,7 +278,6 @@ function initReviewSwipe(wrapper) {
 
 function showReviewOptions(event, reviewId, isOwn) {
     event.stopPropagation();
-    // Можно добавить выпадающее меню, пока просто вызываем действие
     if (isOwn) deleteReview(reviewId);
     else complainReview(reviewId);
 }
@@ -445,5 +479,6 @@ Object.assign(window, {
     showReviewForm, hideReviewForm, setReviewRating, checkReviewForm, submitReview,
     deleteReview, complainReview, showReviewOptions,
     renderOtherProfile, openOtherProfileFromDetail, openOtherProfileFromChat,
-    writeToUserFromProfile
+    writeToUserFromProfile,
+    renderMyAds // Экспортируем новую функцию
 });
