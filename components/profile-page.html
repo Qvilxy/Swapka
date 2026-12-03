@@ -1,0 +1,129 @@
+<!-- components/profile-page.html -->
+
+<!-- ============================================================
+     МОЙ ПРОФИЛЬ
+     ============================================================ -->
+<div class="page" id="pageProfile">
+
+    <!-- Кнопка смены темы -->
+    <div class="profile-moon-wrapper">
+        <button class="moon-btn" id="themeToggleBtn" onclick="toggleTheme()" aria-label="Сменить тему">
+            <svg viewBox="0 0 24 24" id="themeIcon">
+                <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+            </svg>
+        </button>
+    </div>
+
+    <!-- Аватар, имя, юзернейм -->
+    <div class="profile-user-info">
+        <img class="profile-avatar" id="myProfileAvatar" src="" alt="Аватар" style="display:none;">
+        <div class="profile-avatar-placeholder" id="myProfileAvatarPlaceholder">👤</div>
+
+        <div class="profile-name" id="myProfileName">Гость</div>
+        <div class="profile-username" id="myProfileUsername"></div>
+
+        <div class="profile-rating">
+            <span class="rating-label-btn" onclick="openReviewsModal(currentUser.id)">Рейтинг</span>
+            <div class="stars-container" id="myProfileStars"></div>
+        </div>
+    </div>
+
+    <button class="create-ad-btn" id="openCreateBtn">Создать объявление</button>
+
+    <div class="my-ads-title">Мои объявления</div>
+
+    <div class="my-ads-grid-wrapper">
+        <div class="ads-grid" id="myAdsGrid"></div>
+        <div class="empty-state" id="myAdsEmpty">
+            <div class="empty-state-text">У вас пока нет объявлений</div>
+        </div>
+    </div>
+
+</div>
+
+<!-- ============================================================
+     ИЗБРАННОЕ
+     ============================================================ -->
+<div class="page" id="pageFavorites">
+
+    <div class="search-container">
+        <button class="fav-search-btn" onclick="goBack()" aria-label="Назад">
+            <svg viewBox="0 0 24 24" style="fill:none;stroke:var(--text-primary);">
+                <path d="M19 12H5M12 19l-7-7 7-7"/>
+            </svg>
+        </button>
+        <div class="search-bar">
+            <span style="font-size:16px;font-weight:700;color:var(--text-primary);padding-left:4px;">Избранное</span>
+        </div>
+    </div>
+
+    <div class="ads-grid" id="favGrid"></div>
+    <div class="empty-state" id="favEmpty">
+        <div class="empty-state-text">В избранном пока пусто</div>
+    </div>
+
+</div>
+
+<!-- ============================================================
+     ЧУЖОЙ ПРОФИЛЬ
+     ============================================================ -->
+<div class="page" id="pageOtherProfile">
+
+    <div class="profile-moon-wrapper">
+        <button class="moon-btn" onclick="goBack()" aria-label="Назад">
+            <svg viewBox="0 0 24 24" style="fill:none;stroke:var(--text-primary);stroke-width:2;stroke-linecap:round;stroke-linejoin:round;">
+                <path d="M19 12H5M12 19l-7-7 7-7"/>
+            </svg>
+        </button>
+    </div>
+
+    <div class="profile-user-info">
+        <img class="profile-avatar" id="otherProfileAvatar" src="" alt="Аватар" style="display:none;">
+        <div class="profile-avatar-placeholder" id="otherProfileAvatarPlaceholder">👤</div>
+
+        <div class="profile-name" id="otherProfileName">Пользователь</div>
+        <div class="profile-username" id="otherProfileUsername"></div>
+
+        <div class="profile-rating">
+            <span class="rating-label-btn" onclick="openReviewsModal(currentReviewUserId)">Рейтинг</span>
+            <div class="stars-container" id="otherProfileStars"></div>
+        </div>
+    </div>
+
+    <button class="create-ad-btn" id="writeToUserBtn" onclick="writeToUserFromProfile()">Написать</button>
+
+    <div class="my-ads-title">Объявления пользователя</div>
+
+    <div class="my-ads-grid-wrapper">
+        <div class="ads-grid" id="otherAdsGrid"></div>
+        <div class="empty-state" id="otherAdsEmpty">
+            <div class="empty-state-text">У пользователя нет объявлений</div>
+        </div>
+    </div>
+
+</div>
+
+<!-- ============================================================
+     АДМИН-ПАНЕЛЬ
+     ============================================================ -->
+<div class="page" id="pageAdmin">
+
+    <div class="search-container">
+        <div class="search-bar">
+            <span style="font-size:16px;font-weight:700;color:var(--text-primary);padding-left:4px;">Панель модератора</span>
+        </div>
+    </div>
+
+    <div style="padding:16px;">
+        <div style="background:var(--bg-secondary);border-radius:16px;padding:20px;margin-bottom:12px;">
+            <div style="font-size:14px;color:var(--text-secondary);margin-bottom:4px;">Всего объявлений в базе</div>
+            <div style="font-size:32px;font-weight:800;color:var(--text-primary);" id="adminAdCount">0</div>
+        </div>
+
+        <div style="background:var(--bg-secondary);border-radius:16px;padding:20px;">
+            <div style="font-size:14px;color:var(--text-secondary);margin-bottom:4px;">Источник данных</div>
+            <div style="font-size:16px;font-weight:600;color:var(--text-primary);">ASP.NET Core API + SQLite</div>
+        </div>
+    </div>
+
+</div>

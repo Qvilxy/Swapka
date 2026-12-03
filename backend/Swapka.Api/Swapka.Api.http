@@ -1,0 +1,6 @@
+@Swapka.Api_HostAddress = http://localhost:5172
+
+GET {{Swapka.Api_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###

@@ -1,0 +1,41 @@
+# docker-compose.yml
+version: '3.8'
+
+services:
+  # База данных PostgreSQL
+  db:
+    image: postgres:16-alpine
+    container_name: swapka-db
+    restart: always
+    environment:
+      POSTGRES_DB: swapka_db
+      POSTGRES_USER: swapka_user
+      POSTGRES_PASSWORD: swapka_password_123
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U swapka_user -d swapka_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Твой ASP.NET Core API
+  api:
+    build:
+      context: ./backend/Swapka.Api
+      dockerfile: Dockerfile
+    container_name: swapka-api
+    restart: always
+    ports:
+      - "5000:5000"
+    environment:
+      - ConnectionStrings__DefaultConnection=Host=db;Database=swapka_db;Username=swapka_user;Password=swapka_password_123
+      - ASPNETCORE_ENVIRONMENT=Production
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  postgres_data: 

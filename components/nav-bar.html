@@ -1,0 +1,44 @@
+<!-- components/nav-bar.html -->
+<div class="bottom-nav" id="bottomNav">
+    <div class="nav-pill" id="navPill">
+        <div class="nav-indicator" id="navIndicator"></div>
+        
+        <button class="nav-item active" data-tab="home" id="navHome">
+            <div class="nav-icon">
+                <svg viewBox="0 0 24 24">
+                    <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
+                    <polyline points="9 22 9 12 15 12 15 22"></polyline>
+                </svg>
+            </div>
+            <span class="nav-label">Главная</span>
+        </button>
+        
+        <button class="nav-item" data-tab="messages" id="navMessages">
+            <div class="nav-icon">
+                <svg viewBox="0 0 24 24">
+                    <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+                </svg>
+            </div>
+            <span class="nav-label">Сообщения</span>
+        </button>
+        
+        <button class="nav-item" data-tab="profile" id="navProfile">
+            <div class="nav-icon">
+                <svg viewBox="0 0 24 24">
+                    <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                    <circle cx="12" cy="7" r="4"></circle>
+                </svg>
+            </div>
+            <span class="nav-label">Профиль</span>
+        </button>
+        
+        <button class="nav-item" data-tab="admin" id="navAdmin" style="display: none;">
+            <div class="nav-icon">
+                <svg viewBox="0 0 24 24">
+                    <path d="M2 4l3 12h14l3-12-6 7-4-7-4 7-6-7zm3 16h14v2H5v-2z"></path>
+                </svg>
+            </div>
+            <span class="nav-label">Админ</span>
+        </button>
+    </div>
+</div> 
