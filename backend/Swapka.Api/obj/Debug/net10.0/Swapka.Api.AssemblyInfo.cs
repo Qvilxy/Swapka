@@ -13,7 +13,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("Swapka.Api")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+876ffba6b41ab30c58c099232511b9e42510d3d8")]
 [assembly: System.Reflection.AssemblyProductAttribute("Swapka.Api")]
 [assembly: System.Reflection.AssemblyTitleAttribute("Swapka.Api")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]

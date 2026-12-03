@@ -9,7 +9,9 @@ builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 
 builder.Services.AddDbContext<AppDbContext>(options =>
-    options.UseSqlite(builder.Configuration.GetConnectionString("DefaultConnection")));
+    options.UseSqlite(
+        builder.Configuration.GetConnectionString("DefaultConnection")
+        ?? "Data Source=/tmp/swapka.db"));
 
 builder.Services.AddCors(options =>
 {
@@ -33,9 +35,10 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseCors("AllowAll");
-
 // --- Раздача фронтенда ---
-string frontendPath = Path.GetFullPath(Path.Combine(app.Environment.ContentRootPath, "..", ".."));
+string frontendPath = Environment.GetEnvironmentVariable("FRONTEND_PATH")
+    ?? Path.GetFullPath(Path.Combine(app.Environment.ContentRootPath, "..", ".."));
+
 Console.WriteLine($"[INFO] Frontend path: {frontendPath}");
 
 if (Directory.Exists(frontendPath))

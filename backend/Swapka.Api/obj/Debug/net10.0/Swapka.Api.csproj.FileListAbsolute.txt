@@ -65,3 +65,4 @@ C:\Users\1w2lp\swapka\backend\Swapka.Api\bin\Debug\net10.0\runtimes\win-arm\nati
 C:\Users\1w2lp\swapka\backend\Swapka.Api\bin\Debug\net10.0\runtimes\win-arm64\native\e_sqlite3.dll
 C:\Users\1w2lp\swapka\backend\Swapka.Api\bin\Debug\net10.0\runtimes\win-x64\native\e_sqlite3.dll
 C:\Users\1w2lp\swapka\backend\Swapka.Api\bin\Debug\net10.0\runtimes\win-x86\native\e_sqlite3.dll
+C:\Users\1w2lp\swapka\backend\Swapka.Api\obj\Debug\net10.0\Swapka.Api.sourcelink.json
