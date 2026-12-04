@@ -4,7 +4,7 @@
 
 :root {
     /* Каркас */
-    --header-height: 71px; /* Уменьшена на ~15% */
+    --header-height: 71px;
     --nav-height: 84px;
     --danger-color: #FF3B30;
     --warning-color: #FF9F0A;
@@ -114,7 +114,7 @@ body {
 }
 
 /* ============================================================
-   КАРКАС: обёртки динамических компонентов
+   КАРКАС
    ============================================================ */
 
 #app-header-container {
@@ -200,7 +200,7 @@ body {
 .splash-screen.fade-out { opacity: 0; pointer-events: none; }
 
 /* ============================================================
-   HEADER + ЛОГОТИП (+30% size)
+   HEADER + ЛОГОТИП
    ============================================================ */
 
 .app-header {
@@ -227,7 +227,7 @@ body {
 
 .app-header .header-logo,
 .header-logo {
-    height: 169px; /* Увеличен на 30% */
+    height: 169px;
     width: auto;
     max-width: none;
     max-height: none;
@@ -389,72 +389,68 @@ body {
 .ad-price { font-size: 15px; font-weight: 800; color: var(--text-primary); margin-bottom: 2px; }
 .ad-city { font-size: 12px; color: var(--text-secondary); }
 
-/* ============================================================
-   EMPTY STATE (Global & Profile)
-   ============================================================ */
-
-.empty-state-text {
-    font-size: 16px;
-    color: var(--text-secondary);
-    font-weight: 500;
-    text-align: center;
-    line-height: 1.5;
-}
-
 .my-ads-grid-wrapper {
     position: relative;
-    min-height: 300px; /* Высота свободного поля для центрирования */
-    display: flex;
-    align-items: center;
-    justify-content: center;
     width: 100%;
 }
 
 #myAdsGrid { display: none; width: 100%; }
-#myAdsEmpty { 
-    display: none; 
-    flex-direction: column; 
-    align-items: center; 
-    justify-content: center; 
-    text-align: center; 
-    color: var(--text-secondary); 
-    font-size: 16px; 
-    font-weight: 500; 
-    padding: 20px; 
+
+/* ============================================================
+   ЕДИНЫЙ СТИЛЬ ПУСТЫХ СОСТОЯНИЙ (все вкладки)
+   ============================================================ */
+
+.centered-empty {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: 90%;
+    text-align: center;
+    font-size: 16px;
+    font-weight: 500;
+    color: var(--text-secondary);
+    line-height: 1.5;
+    pointer-events: none;
+    z-index: 5;
+}
+
+#pageHome,
+#pageFavorites,
+#pageProfile,
+#pageMessages {
+    position: relative;
 }
 
 /* ============================================================
-   MESSAGES LIST & EMPTY STATE
+   MESSAGES LIST
    ============================================================ */
 
+#pageMessages {
+    padding-top: 0 !important;
+    padding-bottom: 0 !important;
+}
+
 .messages-list {
-    /* Занимаем всё доступное пространство страницы */
-    flex: 1;
     display: flex;
     flex-direction: column;
     width: 100%;
-    
-    /* По умолчанию центрируем содержимое (для пустого состояния) */
-    align-items: center;
-    justify-content: center;
-    padding: 20px;
-    min-height: 300px;
-}
-
-/* Состояние, когда есть реальные чаты */
-.messages-list.has-messages {
-    /* Отключаем центрирование, включаем прокрутку */
     justify-content: flex-start;
     align-items: stretch;
+    padding: 16px;
+    margin: 0;
+    min-height: 0;
+}
+
+.messages-list.has-messages {
     overflow-y: auto;
     -webkit-overflow-scrolling: touch;
-    padding: 16px;
 }
 
 .message-item-wrapper {
-    position: relative; 
+    position: relative;
     overflow: hidden;
-    margin-bottom: 12px; 
+    margin-bottom: 12px;
     border-radius: 100px;
     width: 100%;
 }
@@ -898,10 +894,7 @@ body {
     z-index: 10;
 }
 
-/* Первый элемент (аватар) — без верхнего отступа, стартует с padding-top страницы */
-.profile-user-info > :first-child {
-    margin-top: 0 !important;
-}
+.profile-user-info > :first-child { margin-top: 0 !important; }
 
 .profile-avatar {
     width: 88px;
@@ -962,11 +955,7 @@ body {
 
 .rating-label-btn:active { background: rgba(0, 122, 255, 0.1); }
 
-.stars-container {
-    display: flex;
-    align-items: center;
-    gap: 2px;
-}
+.stars-container { display: flex; align-items: center; gap: 2px; }
 
 .profile-rating svg { width: 24px; height: 24px; fill: var(--star-empty); }
 .profile-rating svg.filled { fill: var(--star-filled); }
@@ -988,7 +977,7 @@ body {
     font-family: inherit;
     transition: transform 0.2s, opacity 0.2s;
     box-shadow: 0 4px 20px rgba(0, 122, 255, 0.3);
-    z-index: 10; /* Гарантируем кликабельность */
+    z-index: 10;
     position: relative;
 }
 
@@ -1009,102 +998,99 @@ body {
     width: 100%;
     display: flex;
     justify-content: center;
-    /* Поднимаем навбар немного выше, чтобы он "парил" */
-    padding-top: 12px; 
+    padding-top: 12px;
     padding-bottom: max(12px, env(safe-area-inset-bottom));
-    pointer-events: none; /* Пропускаем клики сквозь контейнер */
-    background: transparent; /* Убираем фон у контейнера-обертки */
-    position: absolute; /* Фиксируем поверх контента */
+    pointer-events: none;
+    background: transparent;
+    position: absolute;
     bottom: 0;
     left: 0;
     z-index: 1000;
 }
 
-.bottom-nav.hidden { display: none; }
+.bottom-nav.hidden { display: none !important; }
+#nav-container.hidden { display: none !important; }
 
 .nav-pill {
-    pointer-events: auto; /* Возвращаем кликабельность самой таблетке */
+    pointer-events: auto;
     display: flex;
     justify-content: space-between;
     align-items: center;
-    width: 92%; /* Чуть шире для эффекта */
+    width: 92%;
     max-width: 390px;
-    height: 68px; /* Чуть выше */
-    
-    /* Эффект жидкого стекла для основной таблетки */
-    background: var(--glass-bg); 
+    height: 68px;
+
+    background: var(--glass-bg);
     backdrop-filter: blur(25px) saturate(180%);
     -webkit-backdrop-filter: blur(25px) saturate(180%);
-    
+
     border-radius: 34px;
     padding: 0 10px;
     border: 1px solid var(--glass-border);
     box-shadow: 0 10px 40px rgba(0, 0, 0, 0.15), inset 0 1px 0 rgba(255, 255, 255, 0.2);
     position: relative;
-    overflow: hidden; /* Важно: обрезает всё лишнее внутри таблетки */
+    overflow: hidden;
     transition: all 0.3s ease;
 }
 
 /* ============================================================
-   NAV INDICATOR (Liquid Glass Effect)
+   NAV INDICATOR (Liquid Glass)
    ============================================================ */
 
 .nav-indicator {
     position: absolute;
     top: 8px; bottom: 8px; left: 8px;
     width: calc(33.33% - 8px);
-    
-    /* Эффект внутреннего стекла вместо сплошного цвета */
+
     background: rgba(255, 255, 255, 0.25);
     backdrop-filter: blur(10px);
     -webkit-backdrop-filter: blur(10px);
-    
+
     border-radius: 24px;
     z-index: 1;
     will-change: transform, width;
     transform: translateZ(0) scale(1);
     transform-origin: center center;
-    
-    /* Плавная анимация физики */
+
     transition: transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1),
                 width 0.4s cubic-bezier(0.34, 1.56, 0.64, 1),
                 border-radius 0.4s cubic-bezier(0.34, 1.56, 0.64, 1),
                 background 0.3s ease,
                 box-shadow 0.3s ease;
-                
-    /* Мягкая тень для объема и верхний блик */
-    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.05), 
+
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.05),
                 inset 0 1px 0 rgba(255, 255, 255, 0.4);
-    
+
     pointer-events: none;
-    border: 1px solid rgba(255, 255, 255, 0.1); /* Тонкая граница для четкости */
+    border: 1px solid rgba(255, 255, 255, 0.1);
 }
 
-/* Вертикальный градиентный блик (имитация света сверху) */
 .nav-indicator::after {
     content: '';
-    position: absolute; 
+    position: absolute;
     inset: 0;
     border-radius: 24px;
-    background: linear-gradient(180deg, 
-        rgba(255, 255, 255, 0.6) 0%, 
+    background: linear-gradient(180deg,
+        rgba(255, 255, 255, 0.6) 0%,
         rgba(255, 255, 255, 0.0) 100%);
-    opacity: 1; 
+    opacity: 1;
     pointer-events: none;
 }
 
-/* Адаптация стеклянного индикатора для темной темы */
+/* Индикатор в тёмной теме — сплошной цвет #171717, без градиента и бликов */
 .dark-theme .nav-indicator {
-    background: rgba(255, 255, 255, 0.1);
-    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2), 
-                inset 0 1px 0 rgba(255, 255, 255, 0.15);
-    border: 1px solid rgba(255, 255, 255, 0.05);
+    background: #171717;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.35);
+    border: 1px solid rgba(255, 255, 255, 0.06);
 }
 
-.dark-theme .nav-indicator::after { 
-    background: linear-gradient(180deg, 
-        rgba(255, 255, 255, 0.2) 0%, 
-        rgba(255, 255, 255, 0.0) 100%);
+/* Убираем градиентный блик полностью */
+.dark-theme .nav-indicator::after {
+    display: none;
+    background: none;
+    opacity: 0;
 }
 
 /* ============================================================
@@ -1144,6 +1130,7 @@ body {
 }
 
 .nav-item.active .nav-label { color: var(--icon-active); font-weight: 700; opacity: 1; }
+
 /* ============================================================
    MODALS
    ============================================================ */
@@ -1151,7 +1138,7 @@ body {
 .modal-overlay {
     position: fixed; inset: 0;
     background: rgba(0,0,0,0.5);
-    z-index: 300;
+    z-index: 2500;
     display: none;
     align-items: flex-end; justify-content: center;
     backdrop-filter: blur(5px);
@@ -1161,7 +1148,8 @@ body {
 
 .modal-content {
     background: var(--bg-primary);
-    width: 100%; max-width: 430px; max-height: 92vh;
+    width: 100%; max-width: 430px;
+    height: 85vh;
     border-radius: 20px 20px 0 0;
     padding: 20px;
     padding-bottom: max(20px, env(safe-area-inset-bottom));
@@ -1169,7 +1157,11 @@ body {
     animation: slideUp 0.3s ease;
     position: relative;
     touch-action: pan-y;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
 }
+
+.modal-content::-webkit-scrollbar { display: none; }
 
 @keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
 
@@ -1218,17 +1210,10 @@ body {
 .submit-btn:disabled { opacity: 0.5; cursor: not-allowed; }
 
 /* ============================================================
-   MODALS OVERLAY & NAVBAR HIDING
+   REVIEWS
    ============================================================ */
 
-/* Скрываем нижний навбар, когда открыта модалка или оверлей */
-.modal-overlay.active ~ #nav-container,
-.reviews-modal.active ~ #nav-container {
-    display: none !important;
-}
-
-/* Общий стиль затемненного фона (оверлея) */
-.modal-overlay {
+.reviews-modal {
     position: fixed; inset: 0;
     background: rgba(0,0,0,0.5);
     z-index: 300;
@@ -1237,57 +1222,12 @@ body {
     backdrop-filter: blur(5px);
 }
 
-.modal-overlay.active { display: flex; }
-
-/* Окно создания объявления с фиксированной высотой */
-.modal-content {
-    background: var(--bg-primary);
-    width: 100%; max-width: 430px; 
-    height: 85vh; /* Фиксированная высота */
-    border-radius: 20px 20px 0 0;
-    padding: 20px;
-    padding-bottom: max(20px, env(safe-area-inset-bottom));
-    overflow-y: auto;
-    animation: slideUp 0.3s ease;
-    position: relative;
-    touch-action: pan-y;
-}
-
-/* Убираем скроллбар во всех браузерах для модальных окон */
-.modal-content {
-    /* Для Firefox */
-    scrollbar-width: none; 
-    /* Для IE и Edge */
-    -ms-overflow-style: none;  
-}
-
-/* Для Chrome, Safari и Opera */
-.modal-content::-webkit-scrollbar {
-    display: none;
-}
-
-@keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
-
-/* ============================================================
-   REVIEWS (Fixed Height & Glass Overlay)
-   ============================================================ */
-
-.reviews-modal {
-    position: fixed; inset: 0;
-    background: rgba(0,0,0,0.5); /* Затемненный фон */
-    z-index: 300;
-    display: none;
-    align-items: flex-end; justify-content: center;
-    backdrop-filter: blur(5px);
-}
-
 .reviews-modal.active { display: flex; }
 
-/* Обертка контента отзывов с ФИКСИРОВАННОЙ высотой */
 .reviews-content-wrapper {
     background: var(--bg-primary);
     width: 100%; max-width: 430px;
-    height: 85vh; /* Та же высота, что и у createModal */
+    height: 85vh;
     border-radius: 20px 20px 0 0;
     padding: 20px;
     padding-bottom: max(20px, env(safe-area-inset-bottom));
@@ -1295,18 +1235,42 @@ body {
     animation: slideUp 0.3s ease;
     display: flex; flex-direction: column;
     position: relative; touch-action: pan-y;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
 }
+
+.reviews-content-wrapper::-webkit-scrollbar { display: none; }
 
 .reviews-header { display: flex; flex-direction: column; align-items: center; margin-bottom: 20px; text-align: center; }
 .reviews-title { font-size: 24px; font-weight: 800; color: var(--text-primary); margin-bottom: 4px; }
 .reviews-subtitle { font-size: 16px; color: var(--text-secondary); font-weight: 500; }
 
 .reviews-list {
-    flex: 1; overflow-y: auto; margin-bottom: 16px; padding-right: 4px;
-    scrollbar-width: none; -ms-overflow-style: none;
+    flex: 1;
+    overflow-y: auto;
+    margin-bottom: 16px;
+    padding-right: 4px;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+    position: relative;
 }
 
 .reviews-list::-webkit-scrollbar { width: 0; background: transparent; }
+
+/* Надпись "Отзывов пока нет" — строго по центру окна отзывов */
+.reviews-empty-centered {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: 90%;
+    text-align: center;
+    font-size: 16px;
+    font-weight: 500;
+    color: var(--text-secondary);
+    line-height: 1.5;
+    pointer-events: none;
+}
 
 .review-item-wrapper { position: relative; overflow: hidden; margin-bottom: 12px; border-radius: 20px; }
 
@@ -1422,12 +1386,25 @@ body {
     scrollbar-width: none;
 }
 
-.detail-modal::-webkit-scrollbar { width: 0; }
-.detail-modal.active { display: block; animation: fadeInDetail 0.3s ease; }
+    .detail-modal::-webkit-scrollbar {
+        width: 0;
+    }
+
+    .detail-modal.active {
+        display: block;
+        animation: fadeInDetail 0.3s ease;
+    }
 
 @keyframes fadeInDetail {
-    from { opacity: 0; transform: scale(0.95); }
-    to { opacity: 1; transform: scale(1); }
+    from {
+        opacity: 0;
+        transform: scale(0.95);
+    }
+
+    to {
+        opacity: 1;
+        transform: scale(1);
+    }
 }
 
 .detail-header-spacer {
@@ -1435,147 +1412,360 @@ body {
     width: 100%;
 }
 
+/* Верхняя панель кнопок */
 .detail-top-actions {
     position: fixed;
     top: calc(12px + env(safe-area-inset-top));
-    left: 0; right: 0;
+    left: 0;
+    right: 0;
     z-index: 2100;
-    display: flex; justify-content: center; gap: 16px;
-    pointer-events: none;
-    max-width: 430px; margin: 0 auto;
+    display: flex;
+    justify-content: center;
+    gap: 16px;
+    pointer-events: none; /* Пропускаем клики сквозь контейнер */
+    max-width: 430px;
+    margin: 0 auto;
 }
 
+/* Общие стили для круглых кнопок (Назад, Избранное) */
 .action-circle-btn {
-    width: 44px; height: 44px; border-radius: 50%;
-    background: rgba(255, 255, 255, 0.8);
-    backdrop-filter: blur(10px);
-    border: none;
-    display: flex; align-items: center; justify-content: center;
-    cursor: pointer; pointer-events: auto;
-    box-shadow: 0 2px 8px rgba(0,0,0,0.1);
-    transition: transform 0.2s, background 0.2s;
-}
-
-.dark-theme .action-circle-btn { background: rgba(44, 44, 46, 0.8); }
-.action-circle-btn:active { transform: scale(0.9); }
-.action-circle-btn svg { width: 22px; height: 22px; stroke: var(--text-primary); stroke-width: 2; fill: none; }
-.action-circle-btn.favorite-active svg { fill: var(--favorite-color); stroke: var(--favorite-color); }
-
-.detail-settings-container { position: relative; z-index: 220; pointer-events: auto; }
-
-.settings-gear-btn {
-    width: 44px; height: 44px; border-radius: 50%;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
     background: rgba(255, 255, 255, 0.8);
     backdrop-filter: blur(10px);
     -webkit-backdrop-filter: blur(10px);
     border: none;
-    display: flex; align-items: center; justify-content: center;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    pointer-events: auto; /* Кнопки кликабельны */
+    box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+    transition: transform 0.2s, background 0.2s;
+}
+
+.dark-theme .action-circle-btn {
+    background: rgba(44, 44, 46, 0.8);
+}
+
+.action-circle-btn:active {
+    transform: scale(0.9);
+}
+
+.action-circle-btn svg {
+    width: 22px;
+    height: 22px;
+    stroke: var(--text-primary);
+    stroke-width: 2;
+    fill: none;
+}
+
+.action-circle-btn.favorite-active svg {
+    fill: var(--favorite-color);
+    stroke: var(--favorite-color);
+}
+
+/* Контейнер настроек (Шестеренка + выпадающее меню) */
+.detail-settings-container {
+    position: relative;
+    z-index: 220;
+    pointer-events: auto; /* Весь контейнер кликабелен */
+    width: 44px; /* Фиксируем ширину, чтобы не схлопывался */
+    height: 44px;
+}
+
+.settings-gear-btn {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.8);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    border: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
     cursor: pointer;
     transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
     box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+    position: relative;
+    z-index: 225; /* Шестеренка выше кнопок меню */
 }
 
-.dark-theme .settings-gear-btn { background: rgba(44, 44, 46, 0.8); }
-.settings-gear-btn.active { transform: rotate(90deg); background: rgba(0,0,0,0.1); }
-.dark-theme .settings-gear-btn.active { background: rgba(255,255,255,0.1); }
-.settings-gear-btn svg { width: 22px; height: 22px; stroke: var(--text-primary); stroke-width: 2; fill: none; }
+.dark-theme .settings-gear-btn {
+    background: rgba(44, 44, 46, 0.8);
+}
 
+.settings-gear-btn.active {
+    transform: rotate(90deg);
+    background: rgba(0,0,0,0.1);
+}
+
+.dark-theme .settings-gear-btn.active {
+    background: rgba(255,255,255,0.1);
+}
+
+.settings-gear-btn svg {
+    width: 22px;
+    height: 22px;
+    stroke: var(--text-primary);
+    stroke-width: 2;
+    fill: none;
+}
+
+/* Контейнер для выпадающих кнопок (Редактировать, Удалить) */
 .settings-actions-container {
-    position: absolute; top: 0; right: 0;
-    width: 44px; height: 44px;
-    pointer-events: none; overflow: visible;
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: 44px;
+    height: 44px;
+    pointer-events: none; /* По умолчанию клики проходят сквозь */
+    overflow: visible;
+    z-index: 220;
 }
 
+/* Сами кнопки действий */
 .sub-action-btn {
-    position: absolute; top: 0; right: 0;
-    width: 44px; height: 44px; border-radius: 50%;
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
     border: none;
-    display: flex; align-items: center; justify-content: center;
-    cursor: pointer; opacity: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    opacity: 0;
     transform: scale(0.5) translateY(-10px);
     transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
-    pointer-events: none; z-index: 230;
+    pointer-events: none; /* По умолчанию НЕ кликабельны */
     box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+    z-index: 220;
 }
 
-.sub-action-btn.edit { background: var(--btn-blue); color: white; top: 55px; }
-.sub-action-btn.delete { background: var(--danger-color); color: white; top: 110px; }
+    .sub-action-btn.edit {
+        background: var(--btn-blue);
+        color: white;
+        top: 55px;
+    }
 
-.settings-gear-btn.active ~ .settings-actions-container .sub-action-btn {
-    opacity: 1; transform: scale(1) translateY(0); pointer-events: auto;
+    .sub-action-btn.delete {
+        background: var(--danger-color);
+        color: white;
+        top: 110px;
+    }
+
+/* КОГДА МЕНЮ ОТКРЫТО (шестеренка активна) */
+.settings-gear-btn.active ~ .settings-actions-container {
+    pointer-events: auto; /* Разрешаем клики по контейнеру */
 }
 
-.sub-action-btn svg { width: 20px; height: 20px; stroke: white; stroke-width: 2.5; fill: none; }
+    .settings-gear-btn.active ~ .settings-actions-container .sub-action-btn {
+        opacity: 1;
+        transform: scale(1) translateY(0);
+        pointer-events: auto; /* Разрешаем клики по самим кнопкам */
+        z-index: 230; /* Кнопки выше всего */
+    }
 
-.image-carousel { width: 100%; aspect-ratio: 1; position: relative; overflow: hidden; background: var(--bg-secondary); }
-.carousel-track { display: flex; width: 100%; height: 100%; transition: transform 0.3s ease; }
-.carousel-slide { min-width: 100%; height: 100%; cursor: pointer; }
-.carousel-slide img { width: 100%; height: 100%; object-fit: cover; }
-.carousel-dots { position: absolute; bottom: 12px; left: 50%; transform: translateX(-50%); display: flex; gap: 6px; }
-.carousel-dot { width: 8px; height: 8px; border-radius: 50%; background: rgba(255,255,255,0.5); border: none; cursor: pointer; padding: 0; }
-.carousel-dot.active { background: white; }
+.sub-action-btn svg {
+    width: 20px;
+    height: 20px;
+    stroke: white;
+    stroke-width: 2.5;
+    fill: none;
+}
 
-.detail-info { padding: 20px 16px 120px; }
-.detail-title { font-size: 22px; font-weight: 700; color: var(--text-primary); margin-bottom: 8px; }
-.detail-price { font-size: 24px; font-weight: 800; color: var(--text-primary); margin-bottom: 8px; }
-.detail-city { font-size: 15px; color: var(--text-secondary); margin-bottom: 20px; }
+/* Карусель фото */
+.image-carousel {
+    width: 100%;
+    aspect-ratio: 1;
+    position: relative;
+    overflow: hidden;
+    background: var(--bg-secondary);
+}
+
+.carousel-track {
+    display: flex;
+    width: 100%;
+    height: 100%;
+    transition: transform 0.3s ease;
+}
+
+.carousel-slide {
+    min-width: 100%;
+    height: 100%;
+    cursor: pointer;
+}
+
+    .carousel-slide img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+
+.carousel-dots {
+    position: absolute;
+    bottom: 12px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    gap: 6px;
+}
+
+.carousel-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: rgba(255,255,255,0.5);
+    border: none;
+    cursor: pointer;
+    padding: 0;
+}
+
+    .carousel-dot.active {
+        background: white;
+    }
+
+/* Информация о товаре */
+.detail-info {
+    padding: 20px 16px 120px;
+}
+
+.detail-title {
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--text-primary);
+    margin-bottom: 8px;
+}
+
+.detail-price {
+    font-size: 24px;
+    font-weight: 800;
+    color: var(--text-primary);
+    margin-bottom: 8px;
+}
+
+.detail-city {
+    font-size: 15px;
+    color: var(--text-secondary);
+    margin-bottom: 20px;
+}
 
 .detail-desc {
-    font-size: 15px; color: var(--text-primary); line-height: 1.5;
-    margin-bottom: 20px; white-space: pre-wrap; width: 100%;
-    word-wrap: break-word; overflow-wrap: break-word;
+    font-size: 15px;
+    color: var(--text-primary);
+    line-height: 1.5;
+    margin-bottom: 20px;
+    white-space: pre-wrap;
+    width: 100%;
+    word-wrap: break-word;
+    overflow-wrap: break-word;
 }
 
+/* Остров продавца внизу */
 .seller-island-container {
     position: fixed;
     bottom: calc(20px + env(safe-area-inset-bottom));
-    left: 0; right: 0;
+    left: 0;
+    right: 0;
     z-index: 2150;
-    display: flex; justify-content: center;
+    display: flex;
+    justify-content: center;
     pointer-events: none;
-    max-width: 430px; margin: 0 auto;
+    max-width: 430px;
+    margin: 0 auto;
 }
 
 .seller-island {
     pointer-events: auto;
     background: var(--bg-primary);
-    border-radius: 100px; padding: 8px;
-    display: flex; align-items: center; justify-content: space-between;
-    width: 90%; max-width: 380px;
+    border-radius: 100px;
+    padding: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 90%;
+    max-width: 380px;
     box-shadow: 0 10px 30px rgba(0,0,0,0.15), 0 0 0 1px rgba(0,0,0,0.05);
     transition: transform 0.2s;
 }
 
-.seller-island:active { transform: scale(0.98); }
+    .seller-island:active {
+        transform: scale(0.98);
+    }
 
-.island-seller-info { display: flex; align-items: center; padding-left: 5px; flex: 1; min-width: 0; cursor: pointer; }
+.island-seller-info {
+    display: flex;
+    align-items: center;
+    padding-left: 5px;
+    flex: 1;
+    min-width: 0;
+    cursor: pointer;
+}
 
 .island-avatar {
-    width: 44px; height: 44px; border-radius: 50%;
-    background: var(--border-color); margin-right: 8px;
-    display: flex; align-items: center; justify-content: center;
-    font-size: 20px; overflow: hidden; flex-shrink: 0; cursor: pointer;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    background: var(--border-color);
+    margin-right: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 20px;
+    overflow: hidden;
+    flex-shrink: 0;
+    cursor: pointer;
 }
 
-.island-avatar img { width: 100%; height: 100%; object-fit: cover; }
+    .island-avatar img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
 
-.island-name-block { display: flex; flex-direction: column; justify-content: center; overflow: hidden; }
+.island-name-block {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    overflow: hidden;
+}
 
 .island-name {
-    font-size: 16px; font-weight: 700; color: var(--text-primary);
-    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--text-primary);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 
-.island-status { font-size: 12px; color: var(--text-secondary); }
+.island-status {
+    font-size: 12px;
+    color: var(--text-secondary);
+}
 
 .island-write-btn {
-    background: var(--write-btn-green); color: white; border: none;
-    border-radius: 100px; padding: 12px 24px;
-    font-size: 16px; font-weight: 600; cursor: pointer;
-    font-family: inherit; transition: opacity 0.2s; white-space: nowrap;
+    background: var(--write-btn-green);
+    color: white;
+    border: none;
+    border-radius: 100px;
+    padding: 12px 24px;
+    font-size: 16px;
+    font-weight: 600;
+    cursor: pointer;
+    font-family: inherit;
+    transition: opacity 0.2s;
+    white-space: nowrap;
 }
 
-.island-write-btn:active { opacity: 0.8; }
+    .island-write-btn:active {
+        opacity: 0.8;
+    }
 
 /* ============================================================
    TOAST
@@ -1596,32 +1786,41 @@ body {
 .toast-icon { color: var(--toast-green); }
 
 /* ============================================================
-   SAFE AREA FOR FLOATING NAVBAR
+   SAFE AREA FOR FLOATING NAVBAR (60px)
    ============================================================ */
 
-/* Добавляем прозрачный блок высотой 60px в конец каждой страницы */
 .page::after {
     content: '';
     display: block;
-    height: 60px; /* Высота распорки */
-    width: 100%;
-    pointer-events: none; /* Чтобы сквозь него можно было кликать, если нужно */
-}
-
-/* Для главной страницы (если она скроллится внутри .main-content) */
-#pageHome .main-content::after,
-#pageMessages .main-content::after,
-#pageProfile .main-content::after {
-    content: '';
-    display: block;
     height: 60px;
     width: 100%;
+    pointer-events: none;
 }
 
-/* Если страницы скроллятся сами по себе (класс .page) */
-.page.active::after {
-    content: '';
+.page .main-content::after {
+    display: none;
+}
+
+/* Страница сообщений должна занимать всю высоту для корректного центра */
+#pageMessages {
+    position: relative;
+    height: 100%;
+    min-height: 100%;
+    padding: 0 !important;
+}
+
+#pageMessages.active {
     display: block;
-    height: 60px;
-    width: 100%;
+}
+
+/* Список не должен растягиваться и мешать центровке */
+#pageMessages .messages-list {
+    padding: 16px;
+    min-height: 0;
+    height: auto;
+}
+
+/* Распорка навбара не нужна на сообщениях (мешает центру) */
+#pageMessages::after {
+    display: none !important;
 }

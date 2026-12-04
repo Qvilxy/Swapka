@@ -16,18 +16,14 @@ async function refreshAdsCache() {
 }
 
 // ============================================================
-// RENDERING
+// RENDERING (без пустых состояний)
 // ============================================================
 
 async function renderAds(filter = '') {
     const grid = document.getElementById('adsGrid');
-    const empty = document.getElementById('homeEmpty');
-    if (!grid || !empty) return;
+    if (!grid) return;
 
     grid.innerHTML = '';
-    empty.style.display = 'flex';
-    const textEl = empty.querySelector('.empty-state-text');
-    if (textEl) textEl.textContent = 'Загрузка...';
 
     const ads = await refreshAdsCache();
     let filtered = ads;
@@ -37,15 +33,9 @@ async function renderAds(filter = '') {
         filtered = ads.filter(a => (a.title || '').toLowerCase().includes(q));
     }
 
-    if (filtered.length === 0) {
-        empty.style.display = 'flex';
-        if (textEl) textEl.textContent = filter.trim() ? 'Ничего не найдено' : 'Пока нет объявлений';
-    } else {
-        empty.style.display = 'none';
-        filtered.forEach(ad => grid.appendChild(createAdCard(ad)));
-    }
+    filtered.forEach(ad => grid.appendChild(createAdCard(ad)));
 
-    // Обновляем зависимые списки, если они уже отрисованы
+    // Обновляем зависимые списки
     renderMyAds();
     renderFavorites();
     renderAdminStats();
@@ -53,26 +43,23 @@ async function renderAds(filter = '') {
 
 function renderFavorites() {
     const grid = document.getElementById('favGrid');
-    const empty = document.getElementById('favEmpty');
-    if (!grid || !empty) return;
+    if (!grid) return;
 
     const favIds = loadFavorites().map(String);
     grid.innerHTML = '';
     const list = adsCache.filter(ad => favIds.includes(String(ad.id)));
 
-    empty.style.display = list.length ? 'none' : 'flex';
     list.forEach(ad => grid.appendChild(createAdCard(ad)));
 }
 
 function renderMyAds() {
     const grid = document.getElementById('myAdsGrid');
-    const empty = document.getElementById('myAdsEmpty');
-    if (!grid || !empty) return;
+    if (!grid) return;
 
     grid.innerHTML = '';
     const list = adsCache.filter(ad => String(ad.userId) === String(currentUser.id));
 
-    empty.style.display = list.length ? 'none' : 'flex';
+    grid.style.display = list.length ? 'grid' : 'none';
     list.forEach(ad => grid.appendChild(createAdCard(ad)));
 }
 
@@ -110,12 +97,12 @@ function createAdCard(ad) {
 // ============================================================
 
 function hideBottomNav() {
-    const nav = document.getElementById('bottomNav');
+    const nav = document.getElementById('bottomNav') || document.getElementById('nav-container');
     if (nav) nav.classList.add('hidden');
 }
 
 function showBottomNav() {
-    const nav = document.getElementById('bottomNav');
+    const nav = document.getElementById('bottomNav') || document.getElementById('nav-container');
     if (nav) nav.classList.remove('hidden');
 }
 
@@ -132,25 +119,35 @@ function openCreateModal(editAd = null) {
     if (btnEl) btnEl.textContent = editAd ? 'Сохранить' : 'Создать';
 
     if (editAd) {
-        document.getElementById('adTitle').value = editAd.title || '';
-        document.getElementById('adPrice').value = editAd.price || '';
-        document.getElementById('adCity').value = editAd.city || '';
-        document.getElementById('adCategory').value = editAd.category || '';
-        document.getElementById('adDesc').value = editAd.description || '';
+        const t = document.getElementById('adTitle'); if (t) t.value = editAd.title || '';
+        const p = document.getElementById('adPrice'); if (p) p.value = editAd.price || '';
+        const c = document.getElementById('adCity'); if (c) c.value = editAd.city || '';
+        const cat = document.getElementById('adCategory'); if (cat) cat.value = editAd.category || '';
+        const d = document.getElementById('adDesc'); if (d) d.value = editAd.description || '';
         selectedPhotos = Array.isArray(editAd.photos) ? [...editAd.photos] : [];
     } else {
         selectedPhotos = [];
-        document.getElementById('adTitle').value = '';
-        document.getElementById('adPrice').value = '';
-        document.getElementById('adCity').value = '';
-        document.getElementById('adCategory').value = '';
-        document.getElementById('adDesc').value = '';
+        const t = document.getElementById('adTitle'); if (t) t.value = '';
+        const p = document.getElementById('adPrice'); if (p) p.value = '';
+        const c = document.getElementById('adCity'); if (c) c.value = '';
+        const cat = document.getElementById('adCategory'); if (cat) cat.value = '';
+        const d = document.getElementById('adDesc'); if (d) d.value = '';
     }
 
     resetPhotoSlots();
     updateDescCounter();
 
-    document.getElementById('createModal').classList.add('active');
+    const modal = document.getElementById('createModal');
+    if (!modal) {
+        console.error('[openCreateModal] #createModal не найден в DOM');
+        return;
+    }
+
+    // СКРЫВАЕМ ДЕТАЛЬНУЮ КАРТОЧКУ, ЧТОБЫ ОНА НЕ ПЕРЕКРЫВАЛА МОДАЛКУ РЕДАКТИРОВАНИЯ
+    const detailModal = document.getElementById('detailModal');
+    if (detailModal) detailModal.style.display = 'none';
+
+    modal.classList.add('active');
     hideBottomNav();
     tg.BackButton.show();
     if (tg.HapticFeedback) tg.HapticFeedback.impactOccurred('medium');
@@ -159,6 +156,12 @@ function openCreateModal(editAd = null) {
 function closeCreateModal() {
     const modal = document.getElementById('createModal');
     if (modal) modal.classList.remove('active');
+
+    // ВОЗВРАЩАЕМ ДЕТАЛЬНУЮ КАРТОЧКУ, ЕСЛИ МЫ РЕДАКТИРОВАЛИ ОБЪЯВЛЕНИЕ
+    const detailModal = document.getElementById('detailModal');
+    if (detailModal && editingAdId) {
+        detailModal.style.display = 'block';
+    }
 
     const current = getCurrentScreenId();
     if (mainTabs.includes(current)) showBottomNav();
@@ -271,11 +274,11 @@ async function createAd() {
         // Очистка формы
         selectedPhotos = [];
         resetPhotoSlots();
-        document.getElementById('adTitle').value = '';
-        document.getElementById('adPrice').value = '';
-        document.getElementById('adCity').value = '';
-        document.getElementById('adCategory').value = '';
-        document.getElementById('adDesc').value = '';
+        const t = document.getElementById('adTitle'); if (t) t.value = '';
+        const p = document.getElementById('adPrice'); if (p) p.value = '';
+        const c = document.getElementById('adCity'); if (c) c.value = '';
+        const cat = document.getElementById('adCategory'); if (cat) cat.value = '';
+        const d = document.getElementById('adDesc'); if (d) d.value = '';
 
         closeCreateModal();
         await renderAds();
@@ -308,25 +311,29 @@ async function createAd() {
 function renderDetailModalContent(ad) {
     const photos = Array.isArray(ad.photos) ? ad.photos : [];
 
-    document.getElementById('detailTitle').textContent = ad.title || '';
-    document.getElementById('detailPrice').textContent = ad.price || '';
-    document.getElementById('detailCity').textContent = '📍 ' + (ad.city || '');
+    const t = document.getElementById('detailTitle'); if (t) t.textContent = ad.title || '';
+    const p = document.getElementById('detailPrice'); if (p) p.textContent = ad.price || '';
+    const c = document.getElementById('detailCity'); if (c) c.textContent = '📍 ' + (ad.city || '');
 
     const descEl = document.getElementById('detailDesc');
-    if (ad.description && ad.description.trim() !== '') {
-        descEl.textContent = ad.description + (ad.category ? `\nКатегория: ${ad.category}` : '');
-        descEl.style.display = 'block';
-    } else {
-        descEl.style.display = 'none';
+    if (descEl) {
+        if (ad.description && ad.description.trim() !== '') {
+            descEl.textContent = ad.description + (ad.category ? `\nКатегория: ${ad.category}` : '');
+            descEl.style.display = 'block';
+        } else {
+            descEl.style.display = 'none';
+        }
     }
 
-    document.getElementById('detailSellerName').textContent = ad.userName || 'Продавец';
+    const sn = document.getElementById('detailSellerName'); if (sn) sn.textContent = ad.userName || 'Продавец';
 
     const avatarEl = document.getElementById('detailSellerAvatar');
-    if (ad.userPhoto) {
-        avatarEl.innerHTML = `<img src="${ad.userPhoto}" style="width:44px;height:44px;border-radius:50%;object-fit:cover;">`;
-    } else {
-        avatarEl.innerHTML = '👤';
+    if (avatarEl) {
+        if (ad.userPhoto) {
+            avatarEl.innerHTML = `<img src="${ad.userPhoto}" style="width:44px;height:44px;border-radius:50%;object-fit:cover;">`;
+        } else {
+            avatarEl.innerHTML = '👤';
+        }
     }
 
     const settings = document.getElementById('detailSettingsContainer');
@@ -339,10 +346,12 @@ function renderDetailModalContent(ad) {
 
     const track = document.getElementById('carouselTrack');
     const dots = document.getElementById('carouselDots');
-    track.innerHTML = '';
-    dots.innerHTML = '';
+    if (track) track.innerHTML = '';
+    if (dots) dots.innerHTML = '';
     currentCarouselIndex = 0;
-    track.style.transform = 'translateX(0)';
+    if (track) track.style.transform = 'translateX(0)';
+
+    if (!track) return;
 
     if (photos.length === 0) {
         track.innerHTML = '<div class="carousel-slide"><div class="ad-image-placeholder" style="height:300px;">📷</div></div>';
@@ -362,7 +371,7 @@ function renderDetailModalContent(ad) {
         const dot = document.createElement('button');
         dot.className = 'carousel-dot' + (i === 0 ? ' active' : '');
         dot.onclick = () => goToSlide(i);
-        dots.appendChild(dot);
+        if (dots) dots.appendChild(dot);
     });
 }
 
@@ -375,7 +384,7 @@ function goToSlide(index) {
 }
 
 // ============================================================
-// FAVORITES & SHARE (localStorage — пользовательские настройки)
+// FAVORITES & SHARE
 // ============================================================
 
 function toggleFavorite() {
@@ -434,9 +443,18 @@ function closeSettingsMenu() {
     if (btn) btn.classList.remove('active');
 }
 
+// ============================================================
+// EDIT / DELETE CURRENT AD
+// ============================================================
+
 function editCurrentAd() {
     const ad = window.currentAdData;
-    if (!ad) return;
+    if (!ad) {
+        console.error('[editCurrentAd] Нет данных объявления');
+        showToast('Ошибка: данные не найдены');
+        return;
+    }
+
     closeSettingsMenu();
     openCreateModal(ad);
 }
@@ -459,7 +477,7 @@ async function deleteCurrentAdFromDetail() {
 }
 
 // ============================================================
-// CONTACT SELLER (чаты пока в localStorage)
+// CONTACT SELLER
 // ============================================================
 
 function contactSeller() {
@@ -493,7 +511,7 @@ function contactSeller() {
 }
 
 // ============================================================
-// CAROUSEL SWIPE (делегирование — элементы создаются динамически)
+// CAROUSEL SWIPE
 // ============================================================
 
 (function initCarouselSwipe() {
@@ -522,7 +540,25 @@ function contactSeller() {
     }, { passive: true });
 })();
 
-// Счётчик описания — делегирование, чтобы не падать при загрузке файла
+// Счётчик описания
 document.addEventListener('input', (e) => {
     if (e.target && e.target.id === 'adDesc') updateDescCounter();
+});
+
+// ============================================================
+// EXPORT
+// ============================================================
+
+Object.assign(window, {
+    refreshAdsCache,
+    renderAds, renderFavorites, renderMyAds, renderAdminStats, createAdCard,
+    hideBottomNav, showBottomNav,
+    openCreateModal, closeCreateModal, updateDescCounter,
+    resetPhotoSlots, addPhoto, handlePhotoSelect, updatePhotoSlot, removePhoto,
+    createAd,
+    renderDetailModalContent, goToSlide,
+    toggleFavorite, updateFavoriteButtonState, shareAd,
+    toggleSettingsMenu, closeSettingsMenu,
+    editCurrentAd, deleteCurrentAdFromDetail,
+    contactSeller
 });

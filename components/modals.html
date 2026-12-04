@@ -1,218 +1,170 @@
 <!-- components/modals.html -->
-
-<!-- SVG Definitions for Half Star (нужен для рейтинга) -->
-<svg style="position: absolute; width: 0; height: 0; overflow: hidden;" version="1.1" xmlns="http://www.w3.org/2000/svg">
-    <defs>
-        <linearGradient id="half-star-gradient" x1="0%" y1="0%" x2="100%" y2="0%">
-            <stop offset="50%" style="stop-color:var(--star-filled);stop-opacity:1" />
-            <stop offset="50%" style="stop-color:var(--star-empty);stop-opacity:1" />
-        </linearGradient>
-    </defs>
-</svg>
-
-<!-- Toast Notification -->
-<div class="toast-notification" id="toastNotification">
-    <svg class="toast-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
-    <span id="toastText">Скопировано</span>
-</div>
-
-<!-- FULLSCREEN IMAGE VIEWER -->
-<div class="fullscreen-viewer" id="fullscreenViewer">
-    <button class="close-viewer-btn" onclick="closeFullscreenViewer()">✕</button>
-    <img src="" alt="Fullscreen" class="fullscreen-img" id="fullscreenImg">
-</div>
-
-<!-- REVIEWS MODAL -->
-<div class="reviews-modal" id="reviewsModal">
-    <div class="reviews-content-wrapper" id="reviewsWrapper">
-        <div class="reviews-header">
-            <span class="reviews-title">Отзывы</span>
-            <span class="reviews-subtitle" id="reviewsUserName">Пользователь</span>
-        </div>
-        <div class="reviews-list" id="reviewsList"></div>
-        <button class="send-review-btn active" id="openReviewFormBtn" onclick="showReviewForm()" style="margin-top: 10px;">Написать отзыв</button>
-        
-        <!-- Review Input Overlay -->
-        <div class="review-input-area" id="reviewInputArea" style="display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.6); z-index: 310; align-items: center; justify-content: center; backdrop-filter: blur(5px);" ondblclick="hideReviewForm()">
-            <div style="background: var(--bg-primary); width: 90%; max-width: 350px; padding: 20px; border-radius: 20px; display: flex; flex-direction: column; align-items: center;">
-                <h3 style="margin-bottom: 15px; color: var(--text-primary);">Ваша оценка</h3>
-                <div class="review-star-selector" id="reviewStarSelector">
-                    <svg onclick="setReviewRating(1)" viewBox="0 0 24 24"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"></path></svg>
-                    <svg onclick="setReviewRating(2)" viewBox="0 0 24 24"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"></path></svg>
-                    <svg onclick="setReviewRating(3)" viewBox="0 0 24 24"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"></path></svg>
-                </div>
-                <textarea class="review-textarea" id="reviewTextarea" placeholder="Напишите отзыв (макс. 250 симв.)..." maxlength="250" oninput="checkReviewForm()"></textarea>
-                <div style="display: flex; gap: 10px; width: 100%;">
-                    <button class="send-review-btn" id="sendReviewBtn" onclick="submitReview()" style="flex: 1; margin: 0; padding: 12px;">Создать</button>
-                </div>
-            </div>
-        </div>
-    </div>
-</div>
-
-<!-- CHAT SCREEN -->
-<div class="chat-screen" id="chatScreen" data-screen-id="chat">
-    <div class="chat-header-pill-container">
-        <div class="chat-profile-pill" onclick="openOtherProfileFromChat()">
-            <div class="chat-pill-avatar" id="chatHeaderAvatar" onclick="event.stopPropagation(); openFullscreenViewer(this.querySelector('img')?.src)"></div>
-            <div class="chat-pill-info">
-                <div class="chat-pill-name" id="chatHeaderName">Имя</div>
-                <div class="chat-pill-status" id="chatHeaderStatus">В сети</div>
-            </div>
-        </div>
-    </div>
-    <div class="chat-messages" id="chatMessages">
-        <div class="chat-message-overlay" id="msgOverlay" onclick="closeMessageActions()"></div>
-        <div class="message-action-widget" id="msgActionWidget">
-            <button class="msg-action-btn edit-btn" onclick="startEditMessage()">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
-                Редактировать
-            </button>
-            <button class="msg-action-btn delete-btn" onclick="deleteSelectedMessage()">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path><line x1="10" y1="11" x2="10" y2="17"></line><line x1="14" y1="11" x2="14" y2="17"></line></svg>
-                Удалить
-            </button>
-        </div>
-    </div>
-    <div class="attached-photo-preview" id="attachedPhotoPreview" style="display:none;">
-        <div class="attached-photo-thumb">
-            <img id="attachedPhotoImg" src="" alt="">
-            <button class="remove-attachment-btn" onclick="removeAttachedPhoto()">
-                <svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
-            </button>
-        </div>
-    </div>
-    <div class="chat-input-area">
-        <div class="chat-input-wrapper-complex">
-            <button class="chat-add-photo-btn" onclick="document.getElementById('chatPhotoInput').click()">
-                <svg viewBox="0 0 24 24">
-                    <line x1="12" y1="5" x2="12" y2="19"></line>
-                    <line x1="5" y1="12" x2="19" y2="12"></line>
-                </svg>
-            </button>
-            <input type="file" id="chatPhotoInput" accept="image/*" multiple style="display:none;" onchange="handleChatPhotoSelect(event)">
-            <input type="text" class="chat-input" id="chatInput" placeholder="Написать...">
-        </div>
-        <button class="chat-send-btn" onclick="sendMessage()">
-            <svg viewBox="0 0 24 24">
-                <line x1="22" y1="2" x2="11" y2="13"></line>
-                <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
-            </svg>
-        </button>
-    </div>
-</div>
-
-<!-- CREATE AD MODAL -->
+<!-- ============================================================
+     МОДАЛКА СОЗДАНИЯ / РЕДАКТИРОВАНИЯ ОБЪЯВЛЕНИЯ
+     ============================================================ -->
 <div class="modal-overlay" id="createModal">
     <div class="modal-content" id="createModalContent">
         <div class="modal-header">
-            <span class="modal-title" id="createModalTitle">Новое объявление</span>
+            <div class="modal-title" id="createModalTitle">Новое объявление</div>
         </div>
+
+        <!-- Фотографии -->
         <div class="form-group">
             <label class="form-label">Фотографии (1–4)</label>
-            <div class="photos-grid" id="photosGrid">
-                <div class="photo-slot" onclick="addPhoto(0)" id="photoSlot0"><span class="add-icon">+</span></div>
-                <div class="photo-slot" onclick="addPhoto(1)" id="photoSlot1"><span class="add-icon">+</span></div>
-                <div class="photo-slot" onclick="addPhoto(2)" id="photoSlot2"><span class="add-icon">+</span></div>
-                <div class="photo-slot" onclick="addPhoto(3)" id="photoSlot3"><span class="add-icon">+</span></div>
+            <div class="photos-grid">
+                <div class="photo-slot" id="photoSlot0" onclick="addPhoto(0)"><span class="add-icon">+</span></div>
+                <div class="photo-slot" id="photoSlot1" onclick="addPhoto(1)"><span class="add-icon">+</span></div>
+                <div class="photo-slot" id="photoSlot2" onclick="addPhoto(2)"><span class="add-icon">+</span></div>
+                <div class="photo-slot" id="photoSlot3" onclick="addPhoto(3)"><span class="add-icon">+</span></div>
             </div>
+            <input type="file" id="photoInput" accept="image/*" multiple style="display:none;" onchange="handlePhotoSelect(event)">
         </div>
+
+        <!-- Название -->
         <div class="form-group">
             <label class="form-label">Название товара</label>
-            <input type="text" class="form-input" id="adTitle" placeholder="Введите название">
+            <input type="text" class="form-input" id="adTitle" placeholder="Введите название" maxlength="100">
         </div>
+
+        <!-- Цена -->
         <div class="form-group">
             <label class="form-label">Цена</label>
-            <input type="text" class="form-input" id="adPrice" placeholder="Введите цену">
+            <input type="text" class="form-input" id="adPrice" placeholder="Введите цену" maxlength="20">
         </div>
+
+        <!-- Город -->
         <div class="form-group">
             <label class="form-label">Город</label>
-            <input type="text" class="form-input" id="adCity" placeholder="Введите город">
+            <input type="text" class="form-input" id="adCity" placeholder="Введите город" maxlength="50">
         </div>
+
+        <!-- Категория -->
         <div class="form-group">
             <label class="form-label">Категория</label>
-            <select class="form-input" id="adCategory" style="appearance: none; -webkit-appearance: none;">
-                <option value="" disabled selected>Выберите категорию</option>
-                <option value="Одежда">Одежда</option>
+            <select class="form-input" id="adCategory">
+                <option value="">Выберите категорию</option>
                 <option value="Электроника">Электроника</option>
+                <option value="Одежда">Одежда</option>
+                <option value="Спорт">Спорт</option>
+                <option value="Дом и сад">Дом и сад</option>
+                <option value="Авто">Авто</option>
+                <option value="Другое">Другое</option>
             </select>
         </div>
+
+        <!-- Описание -->
         <div class="form-group">
             <label class="form-label">Описание (макс. 250 симв.)</label>
-            <textarea class="form-input" id="adDesc" rows="3" maxlength="250" placeholder="Опишите товар..." style="resize: none;"></textarea>
-            <div style="text-align: right; font-size: 12px; color: var(--text-secondary); margin-top: 4px;">
+            <textarea class="form-input" id="adDesc" placeholder="Опишите товар..." maxlength="250" style="height:100px;resize:none;"></textarea>
+            <div style="text-align:right;font-size:12px;color:var(--text-secondary);margin-top:4px;">
                 <span id="descCounter">0</span>/250
             </div>
         </div>
+
+        <!-- Кнопка отправки -->
         <button class="submit-btn" id="submitAdBtn" onclick="createAd()">Создать</button>
     </div>
 </div>
 
-<!-- AD DETAIL MODAL -->
-<div class="detail-modal" id="detailModal" data-screen-id="detail">
+<!-- ============================================================
+     МОДАЛКА ОТЗЫВОВ
+     ============================================================ -->
+<div class="reviews-modal" id="reviewsModal">
+    <div class="reviews-content-wrapper" id="reviewsWrapper">
+        <div class="reviews-header">
+            <div class="reviews-title">Отзывы</div>
+            <div class="reviews-subtitle" id="reviewsSubtitle">Пользователь</div>
+        </div>
+
+        <div class="reviews-list" id="reviewsList"></div>
+
+        <!-- Форма отзыва (скрыта по умолчанию) -->
+        <div id="reviewInputArea" style="display:none;flex-direction:column;">
+            <div class="review-star-selector">
+                <svg viewBox="0 0 24 24" onclick="setReviewRating(1)"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z" /></svg>
+                <svg viewBox="0 0 24 24" onclick="setReviewRating(2)"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z" /></svg>
+                <svg viewBox="0 0 24 24" onclick="setReviewRating(3)"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z" /></svg>
+                <svg viewBox="0 0 24 24" onclick="setReviewRating(4)"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z" /></svg>
+                <svg viewBox="0 0 24 24" onclick="setReviewRating(5)"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z" /></svg>
+            </div>
+            <textarea class="review-textarea" id="reviewText" placeholder="Напишите отзыв..." oninput="checkReviewForm()"></textarea>
+            <button class="send-review-btn" id="sendReviewBtn" onclick="submitReview()">Отправить</button>
+        </div>
+    </div>
+</div>
+
+<!-- ============================================================
+     ДЕТАЛЬНАЯ КАРТОЧКА ТОВАРА
+     ============================================================ -->
+<div class="detail-modal" id="detailModal">
+    <div class="detail-header-spacer"></div>
+
+    <!-- Верхние кнопки (избранное, поделиться, настройки) -->
     <div class="detail-top-actions">
-        <button class="action-circle-btn" id="btnFavorite" onclick="toggleFavorite()">
-            <svg viewBox="0 0 24 24">
-                <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path>
-            </svg>
+        <button class="action-circle-btn" id="btnFavorite" onclick="toggleFavorite()" aria-label="В избранное">
+            <svg viewBox="0 0 24 24"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" /></svg>
         </button>
-        <button class="action-circle-btn" onclick="shareAd()">
-            <svg viewBox="0 0 24 24">
-                <circle cx="18" cy="5" r="3"></circle>
-                <circle cx="6" cy="12" r="3"></circle>
-                <circle cx="18" cy="19" r="3"></circle>
-                <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line>
-                <line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line>
-            </svg>
+        <button class="action-circle-btn" onclick="shareAd()" aria-label="Поделиться">
+            <svg viewBox="0 0 24 24"><circle cx="18" cy="5" r="3" /><circle cx="6" cy="12" r="3" /><circle cx="18" cy="19" r="3" /><line x1="8.59" y1="13.51" x2="15.42" y2="17.49" /><line x1="15.41" y1="6.51" x2="8.59" y2="10.49" /></svg>
         </button>
-        <div class="detail-settings-container" id="detailSettingsContainer" style="display:none;">
-            <button class="settings-gear-btn" id="settingsGearBtn" onclick="toggleSettingsMenu()">
-                <svg viewBox="0 0 24 24">
-                    <circle cx="12" cy="12" r="3"></circle>
-                    <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
-                </svg>
+
+        <!-- Контейнер настроек (шестеренка + выпадающие кнопки) -->
+        <div class="detail-settings-container" id="detailSettingsContainer">
+            <button class="settings-gear-btn" id="settingsGearBtn" onclick="toggleSettingsMenu()" aria-label="Настройки">
+                <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z" /></svg>
             </button>
             <div class="settings-actions-container">
-                <button class="sub-action-btn edit" onclick="editCurrentAd()">
-                    <svg viewBox="0 0 24 24">
-                        <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
-                        <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
-                    </svg>
+                <button class="sub-action-btn edit" onclick="editCurrentAd()" aria-label="Редактировать">
+                    <svg viewBox="0 0 24 24"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" /><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" /></svg>
                 </button>
-                <button class="sub-action-btn delete" onclick="deleteCurrentAdFromDetail()">
-                    <svg viewBox="0 0 24 24">
-                        <polyline points="3 6 5 6 21 6"></polyline>
-                        <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
-                        <line x1="10" y1="11" x2="10" y2="17"></line>
-                        <line x1="14" y1="11" x2="14" y2="17"></line>
-                    </svg>
+                <button class="sub-action-btn delete" onclick="deleteCurrentAdFromDetail()" aria-label="Удалить">
+                    <svg viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6" /><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" /></svg>
                 </button>
             </div>
         </div>
     </div>
-    <div class="detail-header-spacer"></div>
+
+    <!-- Карусель фото -->
     <div class="image-carousel" id="detailCarousel">
         <div class="carousel-track" id="carouselTrack"></div>
         <div class="carousel-dots" id="carouselDots"></div>
     </div>
+
+    <!-- Информация о товаре -->
     <div class="detail-info">
         <div class="detail-title" id="detailTitle"></div>
         <div class="detail-price" id="detailPrice"></div>
         <div class="detail-city" id="detailCity"></div>
         <div class="detail-desc" id="detailDesc"></div>
-        <div class="seller-island-container">
-            <div class="seller-island">
-                <div class="island-seller-info" onclick="openOtherProfileFromDetail()">
-                    <div class="island-avatar" id="detailSellerAvatar" onclick="event.stopPropagation(); openFullscreenViewer(this.querySelector('img')?.src)">👤</div>
-                    <div class="island-name-block">
-                        <div class="island-name" id="detailSellerName">Продавец</div>
-                        <div class="island-status">Был(а) недавно</div>
-                    </div>
+    </div>
+
+    <!-- Остров продавца внизу -->
+    <div class="seller-island-container">
+        <div class="seller-island">
+            <div class="island-seller-info" onclick="openOtherProfileFromDetail()">
+                <div class="island-avatar" id="detailSellerAvatar">👤</div>
+                <div class="island-name-block">
+                    <div class="island-name" id="detailSellerName">Продавец</div>
+                    <div class="island-status">Нажмите для профиля</div>
                 </div>
-                <button class="island-write-btn" onclick="contactSeller()">Написать</button>
             </div>
+            <button class="island-write-btn" onclick="contactSeller()">Написать</button>
         </div>
     </div>
 </div>
 
-<input type="file" id="photoInput" accept="image/*" multiple style="display:none;" onchange="handlePhotoSelect(event)"> 
+<!-- ============================================================
+     ПОЛНОЭКРАННЫЙ ПРОСМОТР ФОТО
+     ============================================================ -->
+<div class="fullscreen-viewer" id="fullscreenViewer">
+    <button class="close-viewer-btn" onclick="closeFullscreenViewer()" aria-label="Закрыть">✕</button>
+    <img class="fullscreen-img" id="fullscreenImg" src="" alt="Full view">
+</div>
+
+<!-- ============================================================
+     TOAST УВЕДОМЛЕНИЕ
+     ============================================================ -->
+<div class="toast-notification" id="toastNotification">
+    <span class="toast-icon">✓</span>
+    <span id="toastText"></span>
+</div>

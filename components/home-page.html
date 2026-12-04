@@ -1,4 +1,7 @@
 <!-- components/home-page.html -->
+<!-- ============================================================
+     ГЛАВНАЯ
+     ============================================================ -->
 <div class="page active" id="pageHome" data-screen-id="home">
     <div class="search-container">
         <div class="search-bar">
@@ -17,12 +20,11 @@
         </button>
     </div>
     <div class="ads-grid" id="adsGrid"></div>
-    <div class="empty-state" id="homeEmpty" style="display:none;">
-        <div class="empty-state-text">Пока нет объявлений</div>
-    </div>
 </div>
 
-<!-- Страница избранного (часто идет рядом с главной) -->
+<!-- ============================================================
+     ИЗБРАННОЕ (простой заголовок по центру, без стрелки)
+     ============================================================ -->
 <div class="page" id="pageFavorites" data-screen-id="favorites">
     <div class="search-container">
         <div style="width: 100%; text-align: center; font-weight: 800; font-size: 20px; color: var(--text-primary);">
@@ -30,7 +32,4 @@
         </div>
     </div>
     <div class="ads-grid" id="favGrid"></div>
-    <div class="empty-state" id="favEmpty" style="display:none;">
-        <div class="empty-state-text">Нет избранных объявлений</div>
-    </div>
 </div>

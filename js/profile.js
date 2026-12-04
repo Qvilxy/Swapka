@@ -62,36 +62,33 @@ function setupProfile() {
         }
 
         updateProfileStars(currentUser.id, 'myProfileStars');
-        
-        // Рендерим объявления при загрузке профиля
         renderMyAds();
     } catch (e) {
         console.warn('setupProfile error:', e);
     }
 }
 
-// Функция рендера моих объявлений (исправленная)
-function renderMyAds() {
-    const grid = document.getElementById('myAdsGrid');
-    const empty = document.getElementById('myAdsEmpty');
-    
-    if (!grid || !empty) return;
+// Удаляем старые блоки пустых состояний из DOM, если они остались в HTML
+function removeLegacyEmptyStates() {
+    ['myAdsEmpty', 'otherAdsEmpty', 'homeEmpty', 'favEmpty'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.remove();
+    });
+}
 
-    // Фильтруем объявления текущего пользователя
+function renderMyAds() {
+    removeLegacyEmptyStates();
+
+    const grid = document.getElementById('myAdsGrid');
+    if (!grid) return;
+
     const myAds = adsCache.filter(a => String(a.userId) === String(currentUser.id));
 
-    if (myAds.length > 0) {
-        // Есть объявления: показываем сетку, скрываем пустое состояние
-        grid.innerHTML = '';
-        myAds.forEach(ad => grid.appendChild(createAdCard(ad)));
-        grid.style.display = 'grid';
-        empty.style.display = 'none';
-    } else {
-        // Нет объявлений: скрываем сетку, показываем центрированное сообщение
-        grid.innerHTML = '';
-        grid.style.display = 'none';
-        empty.style.display = 'flex';
-    }
+    grid.innerHTML = '';
+    grid.style.display = myAds.length ? 'grid' : 'none';
+    myAds.forEach(ad => grid.appendChild(createAdCard(ad)));
+
+    if (typeof updateAllEmptyStates === 'function') updateAllEmptyStates();
 }
 
 // ============================================================
@@ -122,7 +119,7 @@ function updateProfileStars(userId, containerId) {
 }
 
 // ============================================================
-// REVIEWS STORAGE (localStorage)
+// REVIEWS STORAGE
 // ============================================================
 
 function loadReviews() {
@@ -149,10 +146,9 @@ function openReviewsModal(userId) {
     renderReviewsList(userId);
     hideReviewForm();
     modal.classList.add('active');
-    
-    // СКРЫВАЕМ НАВБАР ПРИ ОТКРЫТИИ
+
     toggleNavBar(false);
-    
+
     tg.BackButton.show();
     if (tg.HapticFeedback) tg.HapticFeedback.impactOccurred('medium');
 }
@@ -161,10 +157,9 @@ function closeReviewsModal() {
     const modal = document.getElementById('reviewsModal');
     if (modal) modal.classList.remove('active');
     currentReviewUserId = null;
-    
-    // ПОКАЗЫВАЕМ НАВБАР ОБРАТНО
+
     toggleNavBar(true);
-    
+
     updateTelegramBackButton();
 }
 
@@ -182,7 +177,7 @@ function renderReviewsList(userId) {
 
     list.innerHTML = '';
     if (reviews.length === 0) {
-        list.innerHTML = '<div style="text-align:center;padding:40px;color:var(--text-secondary);">Отзывов пока нет</div>';
+        list.innerHTML = '<div class="reviews-empty-centered">Отзывов пока нет</div>';
         return;
     }
 
@@ -395,11 +390,10 @@ function renderOtherProfile(data) {
     updateProfileStars(data.userId, 'otherProfileStars');
 
     const grid = document.getElementById('otherAdsGrid');
-    const empty = document.getElementById('otherAdsEmpty');
-    if (grid && empty) {
+    if (grid) {
         grid.innerHTML = '';
         const userAds = adsCache.filter(a => String(a.userId) === String(data.userId));
-        empty.style.display = userAds.length ? 'none' : 'flex';
+        grid.style.display = userAds.length ? 'grid' : 'none';
         userAds.forEach(ad => grid.appendChild(createAdCard(ad)));
     }
 }
@@ -480,5 +474,5 @@ Object.assign(window, {
     deleteReview, complainReview, showReviewOptions,
     renderOtherProfile, openOtherProfileFromDetail, openOtherProfileFromChat,
     writeToUserFromProfile,
-    renderMyAds // Экспортируем новую функцию
+    renderMyAds, removeLegacyEmptyStates
 });

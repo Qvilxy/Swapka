@@ -12,7 +12,7 @@ async function loadComponent(selector, url) {
         return;
     }
     try {
-        const response = await fetch(url);
+        const response = await fetch(url, { cache: 'no-store' });
         if (!response.ok) throw new Error(`${url} -> ${response.status}`);
         container.innerHTML = await response.text();
     } catch (error) {
@@ -27,7 +27,7 @@ async function appendComponent(selector, url) {
         return;
     }
     try {
-        const response = await fetch(url);
+        const response = await fetch(url, { cache: 'no-store' });
         if (!response.ok) throw new Error(`${url} -> ${response.status}`);
         container.insertAdjacentHTML('beforeend', await response.text());
     } catch (error) {
@@ -36,13 +36,13 @@ async function appendComponent(selector, url) {
 }
 
 // ============================================================
-// HELPERS & NAVBAR TOGGLE
+// HELPERS
 // ============================================================
 
 function setRandomSearchPlaceholder() {
     const input = document.getElementById('searchInput');
     if (!input) return;
-    const variants = ['Поиск объявлений...', 'Что ищем сегодня?', 'Найти товар...', 'Скейт, одежда, техника...'];
+    const variants = ['Привет', 'Что ищем сегодня?', 'Сваааааааааааааааааааааааааааапка', 'Футболка там или топор?'];
     input.placeholder = variants[Math.floor(Math.random() * variants.length)];
 }
 
@@ -56,14 +56,50 @@ function removeAttachedPhoto() {
     if (preview) preview.style.display = 'none';
 }
 
-// Функция управления видимостью навбара
 function toggleNavBar(show) {
-    // Пробуем найти по ID bottomNav или nav-container
     const nav = document.getElementById('bottomNav') || document.getElementById('nav-container');
-    if (nav) {
-        if (show) nav.classList.remove('hidden');
-        else nav.classList.add('hidden');
-    }
+    if (!nav) return;
+    if (show) nav.classList.remove('hidden');
+    else nav.classList.add('hidden');
+}
+
+// ============================================================
+// ЦЕНТРИРОВАННЫЕ ПУСТЫЕ СОСТОЯНИЯ
+// ============================================================
+
+function setCenteredEmpty(pageId, text, isEmpty) {
+    const page = document.getElementById(pageId);
+    if (!page) return;
+
+    page.querySelectorAll('.centered-empty, .empty-state, .empty-state-text').forEach(el => {
+        if (!el.classList.contains('messages-list')) el.remove();
+    });
+
+    if (!isEmpty) return;
+
+    const el = document.createElement('div');
+    el.className = 'centered-empty';
+    el.textContent = text;
+    page.appendChild(el);
+}
+
+function updateAllEmptyStates() {
+    const homeGrid = document.getElementById('adsGrid');
+    setCenteredEmpty('pageHome', 'Пока нет объявлений',
+        !homeGrid || homeGrid.children.length === 0);
+
+    const favGrid = document.getElementById('favGrid');
+    setCenteredEmpty('pageFavorites', 'У вас пока нет избранных',
+        !favGrid || favGrid.children.length === 0);
+
+    const myGrid = document.getElementById('myAdsGrid');
+    setCenteredEmpty('pageProfile', 'У вас пока нет объявлений',
+        !myGrid || myGrid.children.length === 0);
+
+    const msgList = document.getElementById('messagesList')
+                 || document.querySelector('#pageMessages .messages-list');
+    setCenteredEmpty('pageMessages', 'У вас пока нет чатов',
+        !msgList || msgList.children.length === 0);
 }
 
 // ============================================================
@@ -133,7 +169,6 @@ function initDetailSwipeToClose() {
 // ============================================================
 
 function bindEvents() {
-    // Прямая привязка к кнопке создания
     const createBtn = document.getElementById('openCreateBtn');
     if (createBtn) {
         createBtn.onclick = (e) => {
@@ -142,7 +177,6 @@ function bindEvents() {
         };
     }
 
-    // Дублирующее делегирование
     document.addEventListener('click', (e) => {
         const btn = e.target.closest('#openCreateBtn');
         if (!btn) return;
@@ -150,7 +184,6 @@ function bindEvents() {
         openCreateModal(null);
     });
 
-    // Закрытие модалок по клику на затемненный фон (Оверлей)
     const createOverlay = document.getElementById('createModal');
     if (createOverlay) {
         createOverlay.addEventListener('click', (e) => {
@@ -165,7 +198,6 @@ function bindEvents() {
         });
     }
 
-    // Поиск
     const searchInput = document.getElementById('searchInput');
     if (searchInput) {
         let searchTimeout;
@@ -175,7 +207,6 @@ function bindEvents() {
         });
     }
 
-    // Чат ввод
     const chatInput = document.getElementById('chatInput');
     if (chatInput) {
         chatInput.addEventListener('keypress', (e) => {
@@ -183,7 +214,6 @@ function bindEvents() {
         });
     }
 
-    // Просмотрщик фото
     const viewer = document.getElementById('fullscreenViewer');
     if (viewer) {
         viewer.addEventListener('click', (e) => {
@@ -191,7 +221,6 @@ function bindEvents() {
         });
     }
 
-    // Клавиатура Escape
     document.addEventListener('keydown', (e) => {
         if (e.key !== 'Escape') return;
         const fs = document.getElementById('fullscreenViewer');
@@ -210,7 +239,6 @@ function bindEvents() {
 
 async function initApp() {
     try {
-        // 1. Загрузка компонентов
         await Promise.all([
             loadComponent('#app-header-container', 'components/header.html'),
             loadComponent('#nav-container', 'components/nav-bar.html')
@@ -220,18 +248,22 @@ async function initApp() {
         await appendComponent('#pages-container', 'components/profile-page.html');
         await loadComponent('#modals-container', 'components/modals.html');
 
-        // 2. НАВИГАЦИЯ ПЕРВОЙ — критично для работы табов
         initIndicatorPhysics();
         setupNavigationEvents();
         setupEdgeSwipe();
 
-        // 3. Остальное в try/catch
         try { setupTheme(); } catch(e) { console.warn('Theme error:', e); }
         try { setupProfile(); } catch(e) { console.warn('Profile error:', e); }
 
         setRandomSearchPlaceholder();
         await renderAds();
         updateProfileStars(currentUser.id, 'myProfileStars');
+
+        try {
+            if (typeof renderMessages === 'function') renderMessages();
+        } catch(e) { console.warn('Chats render error:', e); }
+
+        updateAllEmptyStates();
 
         if (isAdmin) {
             const adminTab = document.getElementById('navAdmin');
@@ -247,6 +279,7 @@ async function initApp() {
         initDetailSwipeToClose();
 
         bindEvents();
+        wrapRenderFunctions();
 
         console.log('[Swapka] Инициализация завершена. Пользователь:', currentUser);
 
@@ -263,13 +296,32 @@ async function initApp() {
     }
 }
 
+function wrapRenderFunctions() {
+    const names = ['renderAds', 'renderFavorites', 'renderMyAds', 'renderMessages'];
+    names.forEach(name => {
+        const orig = window[name];
+        if (typeof orig !== 'function' || orig.__wrapped) return;
+
+        const wrapped = async function(...args) {
+            const result = await orig.apply(this, args);
+            updateAllEmptyStates();
+            return result;
+        };
+        wrapped.__wrapped = true;
+        window[name] = wrapped;
+    });
+}
+
 document.addEventListener('DOMContentLoaded', initApp);
 
-// Функция для закрытия модалок свайпом вниз
+// ============================================================
+// SWIPE DOWN TO CLOSE
+// ============================================================
+
 function initSwipeDownToClose(modalId, contentId, closeCallback) {
     const modal = document.getElementById(modalId);
     const content = document.getElementById(contentId);
-    
+
     if (!modal || !content) return;
 
     let startY = 0;
@@ -279,6 +331,7 @@ function initSwipeDownToClose(modalId, contentId, closeCallback) {
     content.addEventListener('touchstart', (e) => {
         if (content.scrollTop === 0) {
             startY = e.touches[0].clientY;
+            currentY = startY;
             isDragging = true;
             content.style.transition = 'none';
         }
@@ -288,19 +341,16 @@ function initSwipeDownToClose(modalId, contentId, closeCallback) {
         if (!isDragging) return;
         currentY = e.touches[0].clientY;
         const diff = currentY - startY;
-        
-        if (diff > 0) {
-            modal.style.transform = `translateY(${diff}px)`;
-        }
+        if (diff > 0) modal.style.transform = `translateY(${diff}px)`;
     }, { passive: true });
 
     content.addEventListener('touchend', () => {
         if (!isDragging) return;
         isDragging = false;
-        
+
         const diff = currentY - startY;
         modal.style.transition = 'transform 0.3s ease';
-        
+
         if (diff > 100) {
             modal.style.transform = 'translateY(100%)';
             setTimeout(() => {
@@ -332,5 +382,5 @@ Object.assign(window, {
     deleteReview, showReviewOptions,
     openFullscreenViewer, closeFullscreenViewer, showToast,
     renderAds, renderMyAds, renderFavorites, refreshAdsCache,
-    toggleNavBar // Экспортируем функцию управления навбаром
+    toggleNavBar, setCenteredEmpty, updateAllEmptyStates
 });
