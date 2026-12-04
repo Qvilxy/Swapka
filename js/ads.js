@@ -2,7 +2,90 @@
 // ВАЖНО: все переменные состояния (selectedPhotos, editingAdId, adsCache и др.) объявлены в core.js
 
 // ============================================================
-// DATA LAYER — работа с ASP.NET Core API
+// CATEGORIES DATA (Avito Structure)
+// ============================================================
+
+const AVITO_CATEGORIES = {
+    "Транспорт": [
+        "Автомобили", "Мотоциклы и мототехника", "Грузовики и спецтехника", 
+        "Водный транспорт", "Запчасти и аксессуары", "Велосипеды", "Снегоходы"
+    ],
+    "Недвижимость": [
+        "Квартиры", "Комнаты", "Дома, дачи, коттеджи", "Земельные участки", 
+        "Гаражи и машиноместа", "Коммерческая недвижимость"
+    ],
+    "Работа": [
+        "Вакансии", "Резюме"
+    ],
+    "Услуги": [
+        "Предложение услуг", "Обучение, курсы", "Медицина, здоровье", 
+        "Красота, фитнес", "Транспорт, перевозки", "Строительство, ремонт"
+    ],
+    "Личные вещи": [
+        "Одежда, обувь, аксессуары", "Детская одежда и обувь", "Часы и украшения", "Красота и здоровье"
+    ],
+    "Для дома и дачи": [
+        "Бытовая техника", "Мебель и интерьер", "Посуда и товары для кухни", 
+        "Продукты питания", "Растения", "Ремонт и строительство"
+    ],
+    "Бытовая электроника": [
+        "Аудио и видео", "Игры, приставки и программы", "Настольные компьютеры", 
+        "Ноутбуки", "Планшеты и электронные книги", "Телефоны", "Фототехника"
+    ],
+    "Хобби и отдых": [
+        "Книги и журналы", "Коллекционирование", "Музыкальные инструменты", 
+        "Охота и рыбалка", "Спорт и отдых", "Путешествия"
+    ],
+    "Животные": [
+        "Собаки", "Кошки", "Птицы", "Аквариум", "Другие животные", "Товары для животных"
+    ],
+    "Для бизнеса": [
+        "Оборудование для бизнеса", "Расходные материалы", "Готовый бизнес"
+    ]
+};
+
+function updateSubcategories() {
+    const mainSelect = document.getElementById('adCategory');
+    const subGroup = document.getElementById('subcategoryGroup');
+    const subSelect = document.getElementById('adSubcategory');
+    
+    if (!mainSelect || !subGroup || !subSelect) return;
+
+    const selectedCategory = mainSelect.value;
+    
+    subSelect.innerHTML = '<option value="">Выберите подкатегорию</option>';
+    
+    if (selectedCategory && AVITO_CATEGORIES[selectedCategory]) {
+        AVITO_CATEGORIES[selectedCategory].forEach(sub => {
+            const option = document.createElement('option');
+            option.value = sub;
+            option.textContent = sub;
+            subSelect.appendChild(option);
+        });
+        subGroup.style.display = 'block';
+    } else {
+        subGroup.style.display = 'none';
+    }
+}
+
+function initCategorySelects() {
+    const mainSelect = document.getElementById('adCategory');
+    if (!mainSelect) return;
+    
+    mainSelect.innerHTML = '<option value="">Выберите категорию</option>';
+    Object.keys(AVITO_CATEGORIES).forEach(cat => {
+        const option = document.createElement('option');
+        option.value = cat;
+        option.textContent = cat;
+        mainSelect.appendChild(option);
+    });
+    
+    const subGroup = document.getElementById('subcategoryGroup');
+    if (subGroup) subGroup.style.display = 'none';
+}
+
+// ============================================================
+// DATA LAYER
 // ============================================================
 
 async function refreshAdsCache() {
@@ -16,7 +99,7 @@ async function refreshAdsCache() {
 }
 
 // ============================================================
-// RENDERING (без пустых состояний)
+// RENDERING
 // ============================================================
 
 async function renderAds(filter = '') {
@@ -35,7 +118,6 @@ async function renderAds(filter = '') {
 
     filtered.forEach(ad => grid.appendChild(createAdCard(ad)));
 
-    // Обновляем зависимые списки
     renderMyAds();
     renderFavorites();
     renderAdminStats();
@@ -68,6 +150,24 @@ function renderAdminStats() {
     if (el) el.textContent = adsCache.length;
 }
 
+// Вспомогательная функция форматирования цены
+function formatPrice(price) {
+    if (!price) return '0 ₽';
+    const numericPrice = String(price).replace(/\D/g, '');
+    if (!numericPrice) return price + (price.includes('₽') ? '' : ' ₽');
+    
+    const withSpaces = numericPrice.replace(/\B(?=(\d{3})+(?!\d))/g, " ");
+    return `${withSpaces} ₽`;
+}
+
+// SVG иконка геолокации
+const LOCATION_SVG = `
+    <svg class="ad-city-icon" viewBox="0 0 24 24">
+        <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path>
+        <circle cx="12" cy="10" r="3"></circle>
+    </svg>
+`;
+
 function createAdCard(ad) {
     const card = document.createElement('div');
     card.className = 'ad-card';
@@ -82,12 +182,14 @@ function createAdCard(ad) {
         ? `<img class="ad-image" src="${photos[0]}" alt="${escapeHtml(ad.title)}">`
         : `<div class="ad-image-placeholder">📷</div>`;
 
+    const formattedPrice = formatPrice(ad.price);
+
     card.innerHTML = `
         <div class="ad-image-container">${imgHtml}</div>
         <div class="ad-info">
             <div class="ad-title">${escapeHtml(ad.title)}</div>
-            <div class="ad-price">${escapeHtml(ad.price)}</div>
-            <div class="ad-city">📍 ${escapeHtml(ad.city)}</div>
+            <div class="ad-price">${escapeHtml(formattedPrice)}</div>
+            <div class="ad-city">${LOCATION_SVG} ${escapeHtml(ad.city)}</div>
         </div>`;
     return card;
 }
@@ -113,6 +215,8 @@ function showBottomNav() {
 function openCreateModal(editAd = null) {
     editingAdId = editAd ? editAd.id : null;
 
+    initCategorySelects();
+
     const titleEl = document.getElementById('createModalTitle');
     const btnEl = document.getElementById('submitAdBtn');
     if (titleEl) titleEl.textContent = editAd ? 'Редактировать объявление' : 'Новое объявление';
@@ -122,7 +226,17 @@ function openCreateModal(editAd = null) {
         const t = document.getElementById('adTitle'); if (t) t.value = editAd.title || '';
         const p = document.getElementById('adPrice'); if (p) p.value = editAd.price || '';
         const c = document.getElementById('adCity'); if (c) c.value = editAd.city || '';
-        const cat = document.getElementById('adCategory'); if (cat) cat.value = editAd.category || '';
+        
+        const cat = document.getElementById('adCategory'); 
+        const subCat = document.getElementById('adSubcategory');
+        
+        if (cat && editAd.category) {
+            const parts = editAd.category.split(' / ');
+            cat.value = parts[0] || editAd.category;
+            updateSubcategories();
+            if (subCat && parts[1]) subCat.value = parts[1];
+        }
+
         const d = document.getElementById('adDesc'); if (d) d.value = editAd.description || '';
         selectedPhotos = Array.isArray(editAd.photos) ? [...editAd.photos] : [];
     } else {
@@ -131,6 +245,7 @@ function openCreateModal(editAd = null) {
         const p = document.getElementById('adPrice'); if (p) p.value = '';
         const c = document.getElementById('adCity'); if (c) c.value = '';
         const cat = document.getElementById('adCategory'); if (cat) cat.value = '';
+        const subGroup = document.getElementById('subcategoryGroup'); if (subGroup) subGroup.style.display = 'none';
         const d = document.getElementById('adDesc'); if (d) d.value = '';
     }
 
@@ -138,12 +253,8 @@ function openCreateModal(editAd = null) {
     updateDescCounter();
 
     const modal = document.getElementById('createModal');
-    if (!modal) {
-        console.error('[openCreateModal] #createModal не найден в DOM');
-        return;
-    }
+    if (!modal) return;
 
-    // СКРЫВАЕМ ДЕТАЛЬНУЮ КАРТОЧКУ, ЧТОБЫ ОНА НЕ ПЕРЕКРЫВАЛА МОДАЛКУ РЕДАКТИРОВАНИЯ
     const detailModal = document.getElementById('detailModal');
     if (detailModal) detailModal.style.display = 'none';
 
@@ -157,11 +268,8 @@ function closeCreateModal() {
     const modal = document.getElementById('createModal');
     if (modal) modal.classList.remove('active');
 
-    // ВОЗВРАЩАЕМ ДЕТАЛЬНУЮ КАРТОЧКУ, ЕСЛИ МЫ РЕДАКТИРОВАЛИ ОБЪЯВЛЕНИЕ
     const detailModal = document.getElementById('detailModal');
-    if (detailModal && editingAdId) {
-        detailModal.style.display = 'block';
-    }
+    if (detailModal && editingAdId) detailModal.style.display = 'block';
 
     const current = getCurrentScreenId();
     if (mainTabs.includes(current)) showBottomNav();
@@ -240,17 +348,21 @@ function removePhoto(event, index) {
 }
 
 // ============================================================
-// SUBMIT (POST / PUT через API)
+// SUBMIT
 // ============================================================
 
 async function createAd() {
     const title = document.getElementById('adTitle').value.trim();
     const price = document.getElementById('adPrice').value.trim();
     const city = document.getElementById('adCity').value.trim();
-    const category = document.getElementById('adCategory').value;
+    
+    const categoryMain = document.getElementById('adCategory').value;
+    const categorySub = document.getElementById('adSubcategory').value;
+    const fullCategory = categorySub ? `${categoryMain} / ${categorySub}` : categoryMain;
+
     const desc = document.getElementById('adDesc').value.trim();
 
-    if (!title || !price || !city || !category || selectedPhotos.length === 0) {
+    if (!title || !price || !city || !categoryMain || selectedPhotos.length === 0) {
         tg.showAlert('Заполните все поля и добавьте хотя бы одно фото');
         return;
     }
@@ -259,7 +371,8 @@ async function createAd() {
     if (btn) { btn.disabled = true; btn.textContent = 'Сохранение...'; }
 
     const payload = {
-        title, price, city, category,
+        title, price, city, 
+        category: fullCategory,
         description: desc,
         photos: selectedPhotos.slice(0, 4)
     };
@@ -271,19 +384,18 @@ async function createAd() {
             await createAdApi(payload);
         }
 
-        // Очистка формы
         selectedPhotos = [];
         resetPhotoSlots();
         const t = document.getElementById('adTitle'); if (t) t.value = '';
         const p = document.getElementById('adPrice'); if (p) p.value = '';
         const c = document.getElementById('adCity'); if (c) c.value = '';
         const cat = document.getElementById('adCategory'); if (cat) cat.value = '';
+        const subGroup = document.getElementById('subcategoryGroup'); if (subGroup) subGroup.style.display = 'none';
         const d = document.getElementById('adDesc'); if (d) d.value = '';
 
         closeCreateModal();
         await renderAds();
 
-        // Если были в детальной карточке — обновляем её
         const detail = document.getElementById('detailModal');
         if (detail && detail.classList.contains('active') && editingAdId) {
             const updated = adsCache.find(a => String(a.id) === String(editingAdId));
@@ -312,8 +424,17 @@ function renderDetailModalContent(ad) {
     const photos = Array.isArray(ad.photos) ? ad.photos : [];
 
     const t = document.getElementById('detailTitle'); if (t) t.textContent = ad.title || '';
-    const p = document.getElementById('detailPrice'); if (p) p.textContent = ad.price || '';
-    const c = document.getElementById('detailCity'); if (c) c.textContent = '📍 ' + (ad.city || '');
+    
+    // Цена в деталях
+    const p = document.getElementById('detailPrice'); 
+    if (p) p.textContent = formatPrice(ad.price);
+
+    // Город в деталях с SVG
+    const c = document.getElementById('detailCity'); 
+    if (c) {
+        const locationSvgInline = `<svg style="width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;" viewBox="0 0 24 24"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg>`;
+        c.innerHTML = locationSvgInline + escapeHtml(ad.city || '');
+    }
 
     const descEl = document.getElementById('detailDesc');
     if (descEl) {
@@ -540,7 +661,6 @@ function contactSeller() {
     }, { passive: true });
 })();
 
-// Счётчик описания
 document.addEventListener('input', (e) => {
     if (e.target && e.target.id === 'adDesc') updateDescCounter();
 });
@@ -560,5 +680,7 @@ Object.assign(window, {
     toggleFavorite, updateFavoriteButtonState, shareAd,
     toggleSettingsMenu, closeSettingsMenu,
     editCurrentAd, deleteCurrentAdFromDetail,
-    contactSeller
+    contactSeller,
+    updateSubcategories, initCategorySelects,
+    formatPrice // Экспорт функции форматирования
 });

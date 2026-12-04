@@ -1,6 +1,9 @@
 // js/chat.js
 // Все переменные состояния (longPressTimer, selectedMessageId и др.) объявлены в core.js
 
+// Хранилище прикрепленных фото для текущего чата
+let attachedChatPhotos = []; 
+
 // ============================================================
 // CHAT CORE
 // ============================================================
@@ -30,38 +33,64 @@ function updateChatHeaderStatus(chat) {
 
 function openChat(chat) {
     const chatScreen = document.getElementById('chatScreen');
-    document.getElementById('chatHeaderName').textContent = chat.sellerName;
+    if (!chatScreen) {
+        console.error('[openChat] #chatScreen не найден!');
+        return;
+    }
+
+    const nameEl = document.getElementById('chatHeaderName');
+    if (nameEl) nameEl.textContent = chat.sellerName || 'Пользователь';
 
     const avatarEl = document.getElementById('chatHeaderAvatar');
-    if (chat.sellerPhoto) {
-        avatarEl.innerHTML = `<img src="${chat.sellerPhoto}" alt="" onclick="event.stopPropagation(); openFullscreenViewer(this.src)">`;
-    } else {
-        avatarEl.innerHTML = `<div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;background:#ddd;color:#555;font-size:16px;">👤</div>`;
+    if (avatarEl) {
+        if (chat.sellerPhoto) {
+            avatarEl.innerHTML = `<img src="${chat.sellerPhoto}" alt="" onclick="event.stopPropagation(); openFullscreenViewer(this.src)">`;
+        } else {
+            avatarEl.innerHTML = `<div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;background:#ddd;color:#555;font-size:16px;">👤</div>`;
+        }
     }
 
     chatScreen.dataset.chatId = chat.id;
     navigateTo('chat');
     updateChatHeaderStatus(chat);
 
+    // Сбрасываем счетчик непрочитанных
     const chats = loadChats();
     const chatIdx = chats.findIndex(c => c.id === chat.id);
-    if (chatIdx !== -1) {
-        chats[chatIdx].unreadCount = 0;
-        saveChats(chats);
-        renderMessages();
+    if (chatIdx !== -1) { 
+        chats[chatIdx].unreadCount = 0; 
+        saveChats(chats); 
+        renderMessages(); 
     }
 
     renderChatMessages(chat);
-    setTimeout(() => { document.getElementById('chatMessages').scrollTop = 0; }, 100);
+    
+    // Сброс превью фото при открытии чата
+    attachedChatPhotos = [];
+    renderAttachedPhotos();
+    checkChatInput();
+
+    // Прокрутка вниз
+    setTimeout(() => { 
+        const msgContainer = document.getElementById('chatMessages');
+        if (msgContainer) msgContainer.scrollTop = 0; 
+    }, 100);
 }
 
 function openOtherProfileFromChat() {
     const chatScreen = document.getElementById('chatScreen');
+    if (!chatScreen) return;
+    
     const chatId = chatScreen.dataset.chatId;
     const chats = loadChats();
     const chat = chats.find(c => c.id === chatId);
     if (chat) {
-        navigateTo('otherProfile', { id: chat.sellerId, name: chat.sellerName, photoUrl: chat.sellerPhoto });
+        navigateTo('otherProfile', { 
+            userId: chat.sellerId, 
+            userName: chat.sellerName, 
+            userUsername: chat.sellerUsername,
+            userPhoto: chat.sellerPhoto 
+        });
     }
 }
 
@@ -76,8 +105,6 @@ function renderMessages() {
 
     const userChats = chats.filter(c => c.buyerId === currentUser.id);
 
-    // Очищаем список. Надпись "У вас пока нет чатов" создаётся централизованно
-    // функцией updateAllEmptyStates() из app.js — по центру страницы, единым стилем.
     container.innerHTML = '';
 
     if (userChats.length === 0) {
@@ -214,9 +241,11 @@ function renderChatMessages(chat) {
     const overlay = document.getElementById('msgOverlay');
     const widget = document.getElementById('msgActionWidget');
 
+    if (!container) return;
+
     container.innerHTML = '';
-    container.appendChild(overlay);
-    container.appendChild(widget);
+    if (overlay) container.appendChild(overlay);
+    if (widget) container.appendChild(widget);
 
     if (chat.messages.length === 0) {
         const emptyDiv = document.createElement('div');
@@ -224,6 +253,8 @@ function renderChatMessages(chat) {
         emptyDiv.style.position = 'relative';
         emptyDiv.style.transform = 'none';
         emptyDiv.style.marginTop = '200px';
+        emptyDiv.style.textAlign = 'center';
+        emptyDiv.style.color = 'var(--text-secondary)';
         emptyDiv.innerHTML = '<div class="empty-state-text">Напишите свое первое сообщение</div>';
         container.appendChild(emptyDiv);
 
@@ -275,70 +306,142 @@ function renderChatMessages(chat) {
     container.appendChild(spacer);
 }
 
+// Проверка состояния кнопки отправки
+function checkChatInput() {
+    const input = document.getElementById('chatInput');
+    const btn = document.getElementById('chatSendBtn');
+    if (!input || !btn) return;
+
+    const hasText = input.value.trim().length > 0;
+    const hasPhotos = attachedChatPhotos.length > 0;
+
+    if (hasText || hasPhotos) {
+        btn.classList.add('active');
+    } else {
+        btn.classList.remove('active');
+    }
+    
+    // Авто-высота textarea
+    input.style.height = 'auto';
+    input.style.height = (input.scrollHeight) + 'px';
+}
+
+// Обработка выбора файлов
 function handleChatPhotoSelect(event) {
     const files = Array.from(event.target.files);
     if (!files || files.length === 0) return;
 
-    let processedCount = 0;
+    let processed = 0;
     files.forEach(file => {
         compressImage(file, (dataUrl) => {
-            sendPhotoMessage(dataUrl);
-            processedCount++;
+            attachedChatPhotos.push(dataUrl);
+            processed++;
+            if (processed === files.length) {
+                renderAttachedPhotos();
+                checkChatInput();
+            }
         });
     });
     event.target.value = '';
 }
 
-function sendPhotoMessage(dataUrl) {
-    const chatScreen = document.getElementById('chatScreen');
-    const chatId = chatScreen.dataset.chatId;
-    const chats = loadChats();
-    const chat = chats.find(c => c.id === chatId);
+// Отрисовка превью фото
+function renderAttachedPhotos() {
+    const container = document.getElementById('attachedPhotosContainer');
+    if (!container) return;
 
-    if (chat) {
-        chat.messages.push({
-            id: 'msg_' + Date.now() + Math.random(),
-            senderId: currentUser.id,
-            text: '',
-            image: dataUrl,
-            timestamp: Date.now(),
-            status: 'read'
-        });
-        chat.updatedAt = Date.now();
-        chat.lastActive = Date.now();
-        saveChats(chats);
-        renderChatMessages(chat);
-        setTimeout(() => { document.getElementById('chatMessages').scrollTop = 0; }, 50);
-        renderMessages();
+    if (attachedChatPhotos.length === 0) {
+        container.style.display = 'none';
+        container.innerHTML = '';
+        return;
     }
+
+    container.style.display = 'flex';
+    container.innerHTML = '';
+
+    attachedChatPhotos.forEach((src, index) => {
+        const item = document.createElement('div');
+        item.className = 'attached-photo-item';
+        item.innerHTML = `
+            <img src="${src}" alt="Preview">
+            <button class="remove-attached-btn" onclick="removeAttachedPhoto(${index})">
+                <svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+            </button>
+        `;
+        container.appendChild(item);
+    });
 }
 
+// Удаление одного фото из превью
+function removeAttachedPhoto(index) {
+    attachedChatPhotos.splice(index, 1);
+    renderAttachedPhotos();
+    checkChatInput();
+}
+
+// Обновленная функция отправки сообщения
 function sendMessage() {
     const input = document.getElementById('chatInput');
+    if (!input) return;
+    
     const text = input.value.trim();
-    if (!text) return;
+    const hasPhotos = attachedChatPhotos.length > 0;
+
+    if (!text && !hasPhotos) return;
 
     const chatScreen = document.getElementById('chatScreen');
+    if (!chatScreen) return;
+
     const chatId = chatScreen.dataset.chatId;
     const chats = loadChats();
     const chat = chats.find(c => c.id === chatId);
 
     if (chat) {
-        chat.messages.push({
-            id: 'msg_' + Date.now(),
-            senderId: currentUser.id,
-            text: text,
-            image: null,
-            timestamp: Date.now(),
-            status: 'read'
-        });
+        // 1. Отправляем текст
+        if (text) {
+            chat.messages.push({
+                id: 'msg_' + Date.now(),
+                senderId: currentUser.id,
+                text: text,
+                image: null,
+                timestamp: Date.now(),
+                status: 'read'
+            });
+        }
+
+        // 2. Отправляем фото
+        if (hasPhotos) {
+            attachedChatPhotos.forEach(src => {
+                chat.messages.push({
+                    id: 'msg_' + Date.now() + Math.random(),
+                    senderId: currentUser.id,
+                    text: '',
+                    image: src,
+                    timestamp: Date.now() + 1,
+                    status: 'read'
+                });
+            });
+        }
+
         chat.updatedAt = Date.now();
         chat.lastActive = Date.now();
         saveChats(chats);
+
+        // Очистка формы
         input.value = '';
+        input.style.height = 'auto';
+        attachedChatPhotos = [];
+        renderAttachedPhotos();
+        checkChatInput();
+
         renderChatMessages(chat);
         updateChatHeaderStatus(chat);
-        setTimeout(() => { document.getElementById('chatMessages').scrollTop = 0; }, 50);
+        
+        setTimeout(() => { 
+            const msgContainer = document.getElementById('chatMessages');
+            if (msgContainer) msgContainer.scrollTop = 0; 
+        }, 50);
+        
         renderMessages();
     }
 }
@@ -347,8 +450,12 @@ document.addEventListener('DOMContentLoaded', () => {
     const chatInput = document.getElementById('chatInput');
     if (chatInput) {
         chatInput.addEventListener('keypress', function (e) {
-            if (e.key === 'Enter') sendMessage();
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                sendMessage();
+            }
         });
+        checkChatInput();
     }
 });
 
@@ -384,19 +491,26 @@ function initMessageLongPress(msgElement, msgId) {
 
 function showMessageActions(msgId) {
     selectedMessageId = msgId;
-    document.getElementById('msgOverlay').classList.add('active');
-    document.getElementById('msgActionWidget').classList.add('active');
+    const overlay = document.getElementById('msgOverlay');
+    const widget = document.getElementById('msgActionWidget');
+    if (overlay) overlay.classList.add('active');
+    if (widget) widget.classList.add('active');
 }
 
 function closeMessageActions() {
     selectedMessageId = null;
-    document.getElementById('msgOverlay').classList.remove('active');
-    document.getElementById('msgActionWidget').classList.remove('active');
+    const overlay = document.getElementById('msgOverlay');
+    const widget = document.getElementById('msgActionWidget');
+    if (overlay) overlay.classList.remove('active');
+    if (widget) widget.classList.remove('active');
 }
 
 function deleteSelectedMessage() {
     if (!selectedMessageId) return;
-    const chatId = document.getElementById('chatScreen').dataset.chatId;
+    const chatScreen = document.getElementById('chatScreen');
+    if (!chatScreen) return;
+
+    const chatId = chatScreen.dataset.chatId;
     const chats = loadChats();
     const chat = chats.find(c => c.id === chatId);
     if (chat) {
@@ -409,7 +523,10 @@ function deleteSelectedMessage() {
 
 function startEditMessage() {
     if (!selectedMessageId) return;
-    const chatId = document.getElementById('chatScreen').dataset.chatId;
+    const chatScreen = document.getElementById('chatScreen');
+    if (!chatScreen) return;
+
+    const chatId = chatScreen.dataset.chatId;
     const chats = loadChats();
     const chat = chats.find(c => c.id === chatId);
     const msg = chat ? chat.messages.find(m => m.id === selectedMessageId) : null;
@@ -425,9 +542,13 @@ function startEditMessage() {
     contentDiv.innerHTML = `<textarea class="edit-textarea" id="editArea">${escapeHtml(msg.text)}</textarea><button class="edit-confirm-btn" onclick="confirmEdit('${chatId}', '${selectedMessageId}')">Сохранить</button>`;
 
     const textarea = document.getElementById('editArea');
-    textarea.focus();
-    textarea.setSelectionRange(textarea.value.length, textarea.value.length);
-    document.getElementById('msgActionWidget').classList.remove('active');
+    if (textarea) {
+        textarea.focus();
+        textarea.setSelectionRange(textarea.value.length, textarea.value.length);
+    }
+    
+    const widget = document.getElementById('msgActionWidget');
+    if (widget) widget.classList.remove('active');
 }
 
 function confirmEdit(chatId, msgId) {
@@ -448,7 +569,7 @@ function confirmEdit(chatId, msgId) {
 }
 
 // ============================================================
-// EXPORT (глобальные функции для HTML onclick)
+// EXPORT
 // ============================================================
 
 window.closeMessageActions = closeMessageActions;
@@ -460,7 +581,8 @@ Object.assign(window, {
     formatLastSeen, updateChatHeaderStatus,
     openChat, openOtherProfileFromChat,
     renderMessages, deleteChat, initChatSwipe,
-    renderChatMessages, handleChatPhotoSelect, sendPhotoMessage, sendMessage,
+    renderChatMessages, handleChatPhotoSelect, sendMessage,
     initMessageLongPress, showMessageActions, closeMessageActions,
-    deleteSelectedMessage, startEditMessage, confirmEdit
+    deleteSelectedMessage, startEditMessage, confirmEdit,
+    checkChatInput, renderAttachedPhotos, removeAttachedPhoto
 });
