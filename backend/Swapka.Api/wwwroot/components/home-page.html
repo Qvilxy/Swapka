@@ -1,0 +1,35 @@
+<!-- components/home-page.html -->
+<!-- ============================================================
+     ГЛАВНАЯ
+     ============================================================ -->
+<div class="page active" id="pageHome" data-screen-id="home">
+    <div class="search-container">
+        <div class="search-bar">
+            <div class="search-icon">
+                <svg viewBox="0 0 24 24">
+                    <circle cx="11" cy="11" r="7"></circle>
+                    <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                </svg>
+            </div>
+            <input type="text" class="search-input" id="searchInput" placeholder="Загрузка...">
+        </div>
+        <button class="fav-search-btn" onclick="navigateToFavorites()">
+            <svg viewBox="0 0 24 24">
+                <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path>
+            </svg>
+        </button>
+    </div>
+    <div class="ads-grid" id="adsGrid"></div>
+</div>
+
+<!-- ============================================================
+     ИЗБРАННОЕ (простой заголовок по центру, без стрелки)
+     ============================================================ -->
+<div class="page" id="pageFavorites" data-screen-id="favorites">
+    <div class="search-container">
+        <div style="width: 100%; text-align: center; font-weight: 800; font-size: 20px; color: var(--text-primary);">
+            Избранное
+        </div>
+    </div>
+    <div class="ads-grid" id="favGrid"></div>
+</div>

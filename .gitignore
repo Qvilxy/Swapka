@@ -1,0 +1,47 @@
+# .NET
+bin/
+obj/
+[Dd]ebug/
+[Rr]elease/
+*.user
+*.suo
+.vs/
+
+# База данных
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+*.sqlite3
+swapka_local
+
+# Секреты
+appsettings.Production.json
+appsettings.*.local.json
+secrets.json
+.env
+.env.*
+
+# Cloudflare
+.cloudflared/
+cloudflared*.json
+*.pem
+cloudflared.exe
+
+# Archive
+archive/
+
+# ОС
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Редакторы
+.idea/
+.vscode/*
+!.vscode/settings.json
+!.vscode/extensions.json
+
+# Логи
+*.log
+logs/
