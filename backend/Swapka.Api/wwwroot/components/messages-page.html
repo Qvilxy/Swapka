@@ -23,32 +23,53 @@
         </div>
     </div>
 
-	<!-- Карточка объявления + кнопка-стрелка под пилюлей -->
-	<div class="chat-ad-toggle-wrapper" id="chatAdToggleWrapper" style="display:none;">
-	    <div class="chat-ad-card" id="chatAdCard" style="display:none;" onclick="openAdFromChat()">
-	        <img class="chat-ad-card-img" id="chatAdCardImg" src="" alt="">
-	        <div class="chat-ad-card-info">
-	            <div class="chat-ad-card-title" id="chatAdCardTitle"></div>
-	            <div class="chat-ad-card-price" id="chatAdCardPrice"></div>
-	        </div>
-	    </div>
-
-    <button class="chat-ad-toggle-btn" id="chatAdToggleBtn" type="button" onclick="toggleChatAdCard()">
-        <svg viewBox="0 0 24 24" width="16" height="16"><polyline points="6 9 12 15 18 9"/></svg>
-    </button>
-</div>
+    <!-- Карточка объявления под пилюлей -->
+    <div class="chat-ad-toggle-wrapper" id="chatAdToggleWrapper" style="display:none;">
+        <div class="chat-ad-card" id="chatAdCard" style="display:none;" onclick="openAdFromChat()">
+            <img class="chat-ad-card-img" id="chatAdCardImg" src="" alt="">
+            <div class="chat-ad-card-info">
+                <div class="chat-ad-card-title" id="chatAdCardTitle"></div>
+                <div class="chat-ad-card-price" id="chatAdCardPrice"></div>
+            </div>
+        </div>
+        <button class="chat-ad-toggle-btn" id="chatAdToggleBtn" type="button" onclick="toggleChatAdCard()">
+            <svg viewBox="0 0 24 24" width="16" height="16"><polyline points="6 9 12 15 18 9"/></svg>
+        </button>
+    </div>
 
     <!-- Лента сообщений -->
     <div class="chat-messages" id="chatMessages">
         <div class="chat-message-overlay" id="msgOverlay" onclick="closeMessageActions()"></div>
         <div class="message-action-widget" id="msgActionWidget">
-            <button class="msg-action-btn edit-btn" type="button" onclick="startEditMessage()">Изменить</button>
-            <button class="msg-action-btn delete-btn" type="button" onclick="deleteSelectedMessage()">Удалить</button>
+            <button class="msg-menu-btn" type="button" id="menuEditBtn" onclick="startEditMessage()">
+                <svg viewBox="0 0 24 24"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+                <span>Изменить</span>
+            </button>
+            <button class="msg-menu-btn" type="button" onclick="startReplyMessage()">
+                <svg viewBox="0 0 24 24"><polyline points="9 17 4 12 9 7"/><path d="M20 18v-2a4 4 0 0 0-4-4H4"/></svg>
+                <span>Ответить</span>
+            </button>
+            <button class="msg-menu-btn danger" type="button" id="menuDeleteBtn" onclick="deleteSelectedMessage()">
+                <svg viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+                <span>Удалить</span>
+            </button>
         </div>
     </div>
 
     <!-- Превью прикреплённых фото -->
     <div class="attached-photos-container" id="attachedPhotosContainer" style="display:none;"></div>
+
+    <!-- Баннер ответа -->
+    <div class="reply-banner" id="replyBanner" style="display:none;">
+        <svg class="reply-banner-icon" viewBox="0 0 24 24"><polyline points="9 17 4 12 9 7"/><path d="M20 18v-2a4 4 0 0 0-4-4H4"/></svg>
+        <div class="reply-banner-content">
+            <div class="reply-banner-name" id="replyBannerName"></div>
+            <div class="reply-banner-text" id="replyBannerText"></div>
+        </div>
+        <button class="reply-banner-close" type="button" onclick="cancelReply()">
+            <svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+    </div>
 
     <!-- Область ввода -->
     <div class="chat-input-area">

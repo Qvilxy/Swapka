@@ -112,7 +112,6 @@ namespace Swapka.Api.Controllers
                 messagesByChat.TryGetValue(chat.Id, out var messages);
                 messages ??= new List<Models.Message>();
 
-                // Считаем непрочитанные: сообщения от собеседника после моего последнего прочтения
                 var myLastRead = chat.BuyerId == userId ? chat.BuyerLastRead : chat.SellerLastRead;
                 int unread = messages.Count(m => m.SenderId != userId && m.Timestamp > myLastRead);
 
@@ -142,7 +141,11 @@ namespace Swapka.Api.Controllers
                         timestamp = m.Timestamp,
                         edited = m.Edited,
                         isRead = m.IsRead,
-                        isDelivered = m.IsDelivered
+                        isDelivered = m.IsDelivered,
+                        replyToId = m.ReplyToId,
+                        replyToText = m.ReplyToText,
+                        replyToName = m.ReplyToName,
+                        replyToIsImage = m.ReplyToIsImage
                     })
                 });
             }
@@ -192,7 +195,11 @@ namespace Swapka.Api.Controllers
                     timestamp = m.Timestamp,
                     edited = m.Edited,
                     isRead = m.IsRead,
-                    isDelivered = m.IsDelivered
+                    isDelivered = m.IsDelivered,
+                    replyToId = m.ReplyToId,
+                    replyToText = m.ReplyToText,
+                    replyToName = m.ReplyToName,
+                    replyToIsImage = m.ReplyToIsImage
                 })
                 .ToListAsync();
 
@@ -211,7 +218,6 @@ namespace Swapka.Api.Controllers
             else if (chat.SellerId == userId) chat.SellerLastRead = DateTime.UtcNow;
             else return BadRequest("Not a participant");
 
-            // Также помечаем все входящие сообщения как прочитанные
             var unread = await _db.Messages
                 .Where(m => m.ChatId == chatId && m.SenderId != userId && !m.IsRead)
                 .ToListAsync();
@@ -322,7 +328,11 @@ namespace Swapka.Api.Controllers
                 timestamp = msg.Timestamp,
                 edited = msg.Edited,
                 isRead = msg.IsRead,
-                isDelivered = msg.IsDelivered
+                isDelivered = msg.IsDelivered,
+                replyToId = msg.ReplyToId,
+                replyToText = msg.ReplyToText,
+                replyToName = msg.ReplyToName,
+                replyToIsImage = msg.ReplyToIsImage
             });
         }
 

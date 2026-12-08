@@ -222,7 +222,7 @@ namespace Swapka.Api.Hubs
             finally { gate.Release(); }
         }
 
-        public async Task SendMessage(int chatId, long senderId, string? text, string? image)
+        public async Task SendMessage(int chatId, long senderId, string? text, string? image, int? replyToId)
         {
             var chat = await _db.Chats.AsNoTracking().FirstOrDefaultAsync(c => c.Id == chatId);
 
@@ -238,6 +238,26 @@ namespace Swapka.Api.Hubs
                 return;
             }
 
+            // Данные сообщения, на которое отвечаем
+            string? replyText = null;
+            string? replyName = null;
+            bool replyIsImage = false;
+
+            if (replyToId.HasValue)
+            {
+                var orig = await _db.Messages.AsNoTracking()
+                    .FirstOrDefaultAsync(m => m.Id == replyToId.Value && m.ChatId == chatId);
+                if (orig != null)
+                {
+                    replyIsImage = !string.IsNullOrEmpty(orig.Image);
+                    replyText = replyIsImage ? "📷 Фотография" : (orig.Text ?? "");
+                    if (replyText.Length > 80) replyText = replyText.Substring(0, 80) + "…";
+
+                    var replyUser = await _db.Users.AsNoTracking().FirstOrDefaultAsync(u => u.Id == orig.SenderId);
+                    replyName = replyUser?.Name ?? $"Пользователь {orig.SenderId}";
+                }
+            }
+
             var message = new Message
             {
                 ChatId = chatId,
@@ -246,7 +266,11 @@ namespace Swapka.Api.Hubs
                 Image = image,
                 Timestamp = DateTime.UtcNow,
                 IsRead = false,
-                IsDelivered = false
+                IsDelivered = false,
+                ReplyToId = replyToId,
+                ReplyToText = replyText,
+                ReplyToName = replyName,
+                ReplyToIsImage = replyIsImage
             };
 
             await _dbWriteLock.WaitAsync();
@@ -325,7 +349,11 @@ namespace Swapka.Api.Hubs
                 timestamp = message.Timestamp,
                 edited = false,
                 isDelivered = recipientOnline,
-                isRead = false
+                isRead = false,
+                replyToId = message.ReplyToId,
+                replyToText = message.ReplyToText,
+                replyToName = message.ReplyToName,
+                replyToIsImage = message.ReplyToIsImage
             };
 
             await Clients.Group($"chat_{chatId}").SendAsync("ReceiveMessage", payload);
@@ -347,7 +375,6 @@ namespace Swapka.Api.Hubs
             await _dbWriteLock.WaitAsync();
             try
             {
-                // Обновляем LastRead для текущего пользователя
                 var trackedChat = await _db.Chats.FindAsync(chatId);
                 if (trackedChat != null)
                 {
@@ -383,7 +410,6 @@ namespace Swapka.Api.Hubs
                 });
             }
 
-            // Обновляем список чатов у обоих участников
             await Clients.Group($"user_{chat.BuyerId}").SendAsync("ChatUpdated");
             await Clients.Group($"user_{chat.SellerId}").SendAsync("ChatUpdated");
         }

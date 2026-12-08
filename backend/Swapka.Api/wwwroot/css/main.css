@@ -628,7 +628,8 @@ body {
 
 .chat-profile-pill {
     pointer-events: auto;
-    display: flex; align-items: center;
+    display: flex;
+    align-items: center;
     background: var(--chat-header-bg);
     backdrop-filter: blur(20px);
     -webkit-backdrop-filter: blur(20px);
@@ -637,7 +638,9 @@ body {
     box-shadow: 0 6px 20px rgba(0,0,0,0.15), 0 2px 5px rgba(0,0,0,0.05);
     cursor: pointer;
     transition: transform 0.1s, background 0.2s, box-shadow 0.2s;
-    max-width: 90%;
+    width: 330px;
+    max-width: calc(100vw - 24px);
+    box-sizing: border-box;
 }
 
 .chat-profile-pill:active {
@@ -2018,21 +2021,20 @@ body {
     pointer-events: none;
 }
 
-/* Карточка объявления — вылезает из-под пилюли, без пробела */
+/* Карточка объявления */
 .chat-ad-card {
     pointer-events: auto;
     display: flex;
     align-items: center;
     gap: 12px;
     background: var(--bg-primary);
-    /* Скругление только снизу — сверху примыкает к пилюле */
     border-radius: 0 0 24px 24px;
     padding: 14px 20px 14px 14px;
     box-shadow: 0 8px 20px rgba(0,0,0,0.12);
     cursor: pointer;
-    /* Ширина = ширина пилюли минус её скругления по бокам */
-    width: fit-content;
-    max-width: calc(90% - 60px);
+    width: 262px;
+    max-width: calc(100vw - 92px);
+    box-sizing: border-box;
     transition: transform 0.2s;
     animation: adCardSlideDown 0.25s ease;
     position: relative;
@@ -2059,7 +2061,9 @@ body {
     display: flex;
     flex-direction: column;
     min-width: 0;
+    flex: 1;
     gap: 4px;
+    overflow: hidden;
 }
 
 .chat-ad-card-title {
@@ -2069,12 +2073,16 @@ body {
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
+    max-width: 100%;
 }
 
 .chat-ad-card-price {
     font-size: 16px;
     color: var(--price-color);
     font-weight: 500;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 
 /* Серая кнопка-стрелка — торчит из-под пилюли (или из-под карточки) */
@@ -2136,4 +2144,342 @@ body {
         #1a1a1a 65%, #FF9F0A 100%);
     background-size: 400% 100%;
     animation: gradientFlow 15s ease infinite;
+}
+
+/* ============================================================
+   ПОДТВЕРЖДЕНИЕ УДАЛЕНИЯ — по центру экрана
+   ============================================================ */
+
+.delete-confirm-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.45);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+    z-index: 9999;
+    display: none;
+    align-items: center;
+    justify-content: center;
+}
+
+.delete-confirm-overlay.active { display: flex; }
+
+.delete-confirm-box {
+    background: var(--bg-primary);
+    border-radius: 20px;
+    padding: 24px 20px 16px;
+    width: 84%;
+    max-width: 320px;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+    animation: confirmPop 0.25s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+}
+
+@keyframes confirmPop {
+    from { opacity: 0; transform: scale(0.85); }
+    to { opacity: 1; transform: scale(1); }
+}
+
+.delete-confirm-text {
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--text-primary);
+    text-align: center;
+    line-height: 1.4;
+    margin-bottom: 20px;
+}
+
+.delete-confirm-buttons {
+    display: flex;
+    gap: 10px;
+}
+
+.delete-confirm-btn {
+    flex: 1;
+    padding: 12px;
+    border: none;
+    border-radius: 12px;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    font-family: inherit;
+    transition: transform 0.1s, opacity 0.2s;
+}
+
+.delete-confirm-btn:active { transform: scale(0.96); }
+
+.delete-confirm-btn.cancel {
+    background: var(--bg-secondary);
+    color: var(--text-primary);
+}
+
+.delete-confirm-btn.confirm {
+    background: var(--danger-color);
+    color: #fff;
+}
+
+/* ============================================================
+   ПЛАШКА РЕДАКТИРОВАНИЯ НАД ПОЛЕМ ВВОДА
+   ============================================================ */
+
+.edit-banner {
+    display: none;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 16px;
+    background: var(--bg-secondary);
+    border-left: 3px solid var(--btn-blue);
+    flex: 0 0 auto;
+}
+
+.edit-banner-text {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--btn-blue);
+}
+
+.edit-banner-cancel {
+    background: transparent;
+    border: none;
+    font-size: 16px;
+    color: var(--text-secondary);
+    cursor: pointer;
+    padding: 4px 8px;
+}
+
+/* ============================================================
+   МЕТКА "Изм." ВМЕСТО ГАЛОЧЕК
+   ============================================================ */
+
+.msg-edited-mark {
+    font-size: 10px;
+    font-style: italic;
+    opacity: 0.65;
+    margin-left: 4px;
+    white-space: nowrap;
+}
+
+.photo-time-badge .msg-edited-mark {
+    color: rgba(255,255,255,0.85);
+    opacity: 0.9;
+}
+
+/* ============================================================
+   МЕНЮ СООБЩЕНИЯ — блюр всего кроме выбранного
+   ============================================================ */
+
+.chat-message-overlay {
+    position: fixed; inset: 0;
+    background: rgba(0, 0, 0, 0.25);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    z-index: 50; display: none; opacity: 0;
+    transition: opacity 0.2s ease;
+}
+
+.chat-message-overlay.active { display: block; opacity: 1; }
+
+.chat-message.msg-selected {
+    position: relative;
+    z-index: 60;
+    box-shadow: 0 8px 30px rgba(0,0,0,0.25);
+}
+
+.message-action-widget {
+    position: fixed;
+    background: var(--bg-primary);
+    border-radius: 14px;
+    padding: 6px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    box-shadow: 0 10px 40px rgba(0,0,0,0.25);
+    z-index: 61;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s ease;
+    min-width: 170px;
+}
+
+.message-action-widget.active {
+    opacity: 1;
+    pointer-events: auto;
+}
+
+.msg-menu-btn {
+    border: none;
+    background: transparent;
+    padding: 10px 14px;
+    border-radius: 10px;
+    font-size: 15px;
+    font-weight: 500;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    color: var(--text-primary);
+    font-family: inherit;
+    transition: background 0.15s;
+    text-align: left;
+}
+
+.msg-menu-btn:active { background: var(--bg-secondary); }
+
+.msg-menu-btn svg {
+    width: 18px;
+    height: 18px;
+    stroke: var(--text-secondary);
+    stroke-width: 2;
+    fill: none;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    flex-shrink: 0;
+}
+
+.msg-menu-btn.danger { color: var(--danger-color); }
+.msg-menu-btn.danger svg { stroke: var(--danger-color); }
+
+/* ============================================================
+   БАННЕР ОТВЕТА НАД ПОЛЕМ ВВОДА
+   ============================================================ */
+
+.reply-banner {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 12px;
+    margin: 0 16px 4px;
+    background: var(--bg-secondary);
+    border-left: 3px solid var(--btn-blue);
+    border-radius: 10px;
+    flex: 0 0 auto;
+}
+
+.reply-banner-icon {
+    width: 18px;
+    height: 18px;
+    stroke: var(--btn-blue);
+    stroke-width: 2;
+    fill: none;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    flex-shrink: 0;
+}
+
+.reply-banner-content {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+}
+
+.reply-banner-name {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--btn-blue);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.reply-banner-text {
+    font-size: 13px;
+    color: var(--text-secondary);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.reply-banner-close {
+    background: transparent;
+    border: none;
+    cursor: pointer;
+    padding: 4px;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.reply-banner-close svg {
+    width: 16px;
+    height: 16px;
+    stroke: var(--text-secondary);
+    stroke-width: 2;
+    stroke-linecap: round;
+}
+
+/* ============================================================
+   БЛОК ОТВЕТА ВНУТРИ СООБЩЕНИЯ
+   ============================================================ */
+
+.msg-reply-block {
+    border-left: 3px solid var(--btn-blue);
+    background: rgba(0, 122, 255, 0.08);
+    border-radius: 6px;
+    padding: 4px 8px;
+    margin-bottom: 4px;
+    cursor: pointer;
+    max-width: 100%;
+    overflow: hidden;
+}
+
+.chat-message.sent .msg-reply-block {
+    border-left-color: rgba(0,0,0,0.35);
+    background: rgba(0,0,0,0.06);
+}
+
+.dark-theme .chat-message.sent .msg-reply-block {
+    border-left-color: rgba(255,255,255,0.4);
+    background: rgba(255,255,255,0.08);
+}
+
+.msg-reply-name {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--btn-blue);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.chat-message.sent .msg-reply-name { color: inherit; opacity: 0.85; }
+
+.msg-reply-text {
+    font-size: 13px;
+    color: var(--text-secondary);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.chat-message.sent .msg-reply-text { color: inherit; opacity: 0.7; }
+
+.chat-message.photo-msg .msg-reply-block {
+    background: var(--msg-sent-bg);
+    margin: 0 0 4px;
+    padding: 6px 10px;
+    border-radius: 10px;
+}
+
+.chat-message.photo-msg.received .msg-reply-block {
+    background: var(--msg-received-bg);
+    border: 1px solid var(--msg-received-border);
+}
+
+.chat-message.msg-highlight {
+    animation: msgHighlight 1.5s ease;
+}
+
+@keyframes msgHighlight {
+    0%, 60% { box-shadow: 0 0 0 3px var(--btn-blue); }
+    100% { box-shadow: none; }
+}
+
+.edit-banner-text svg {
+    stroke: var(--btn-blue);
+    stroke-width: 2;
+    fill: none;
+    stroke-linecap: round;
+    stroke-linejoin: round;
 }

@@ -124,6 +124,18 @@ namespace Swapka.Api.Migrations
                     b.Property<bool>("IsRead")
                         .HasColumnType("INTEGER");
 
+                    b.Property<int?>("ReplyToId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<bool>("ReplyToIsImage")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("ReplyToName")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ReplyToText")
+                        .HasColumnType("TEXT");
+
                     b.Property<long>("SenderId")
                         .HasColumnType("INTEGER");
 

@@ -7,6 +7,9 @@ let presenceTimer = null;
 let heartbeatTimer = null;
 let isChatVisible = false;
 let currentChatAd = null;
+let editingMessageId = null;
+let replyToMessage = null;
+let selectedMessageIsMine = false;
 
 // ============================================================
 // НАПРАВЛЕНИЕ ЛЕНТЫ
@@ -119,7 +122,6 @@ function avatarMarkup(name, photo) {
     return `<img src="${src}" alt="" data-avatar-letter="${safeLetter}" class="avatar-img-safe">`;
 }
 
-// Глобальный обработчик ошибок загрузки аватарок (capture phase)
 document.addEventListener('error', function(e) {
     var img = e.target;
     if (!img || !img.classList || !img.classList.contains('avatar-img-safe')) return;
@@ -197,7 +199,6 @@ async function loadChatAdCard(chatId) {
         const meta = await res.json();
         if (!meta.adId) return;
 
-        // Ищем объявление в кэше или загружаем
         let ad = (adsCache || []).find(a => String(a.id) === String(meta.adId));
         if (!ad) {
             const adsRes = await fetch('/api/ads');
@@ -316,9 +317,7 @@ function initSignalR() {
         fetchChatsFromServer();
     });
 
-    connection.onreconnecting(() => {
-        console.log("[SignalR] Reconnecting...");
-    });
+    connection.onreconnecting(() => console.log("[SignalR] Reconnecting..."));
 
     connection.onreconnected(() => {
         console.log("[SignalR] Reconnected");
@@ -329,9 +328,7 @@ function initSignalR() {
         fetchChatsFromServer();
     });
 
-    connection.onclose(() => {
-        console.log("[SignalR] Connection closed");
-    });
+    connection.onclose(() => console.log("[SignalR] Connection closed"));
 
     connection.start()
         .then(() => {
@@ -591,7 +588,6 @@ function initChatSwipe(item, bg, hit, chat, peer) {
             return;
         }
 
-        // Тап по краю больше НЕ открывает удаление — только свайп
         openChatFromServer(chat, peer);
     });
 
@@ -644,7 +640,6 @@ async function startChatWithSeller(adId, sellerId, sellerName, sellerPhoto) {
     }
 
     try {
-        // Сначала ищем существующий чат через API — защита от дублей
         const existingRes = await fetch(`/api/chats/user/${currentUser.id}`);
         if (existingRes.ok) {
             const chats = await existingRes.json();
@@ -667,7 +662,6 @@ async function startChatWithSeller(adId, sellerId, sellerName, sellerPhoto) {
             }
         }
 
-        // Чата нет — создаём через SignalR
         const chat = await new Promise((resolve) => {
             const handler = (c) => { connection.off("ChatReady", handler); resolve(c); };
             connection.on("ChatReady", handler);
@@ -752,7 +746,6 @@ async function openChatFromServer(chat, peer) {
         if (response.ok) renderChatHistory(await response.json());
     } catch (e) { console.error(e); }
 
-    // Загружаем карточку объявления под пилюлей
     loadChatAdCard(currentChatId);
 
     markChatRead(currentChatId);
@@ -825,16 +818,35 @@ function buildMessageElement(message) {
 
     const date = parseServerDate(message.timestamp) || new Date();
     const time = date.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
-    const editedMark = message.edited ? ' <span style="opacity:.6">(ред)</span>' : '';
 
-    const checks = isSent ? checksMarkup(message) : '';
+    // Если изменено — "Изм." вместо галочек
+    let statusHtml = '';
+    if (isSent) {
+        statusHtml = message.edited
+            ? '<span class="msg-edited-mark">Изм.</span>'
+            : checksMarkup(message);
+    } else if (message.edited) {
+        statusHtml = '<span class="msg-edited-mark">Изм.</span>';
+    }
+
+    // Блок ответа над сообщением
+    let replyHtml = '';
+    if (message.replyToId && message.replyToName) {
+        const replyPreview = message.replyToIsImage ? '📷 Фотография' : (message.replyToText || '');
+        replyHtml = `
+            <div class="msg-reply-block" onclick="event.stopPropagation(); scrollToMessage(${message.replyToId})">
+                <div class="msg-reply-name">${escapeHtml(message.replyToName)}</div>
+                <div class="msg-reply-text">${escapeHtml(replyPreview)}</div>
+            </div>`;
+    }
 
     if (message.image) {
         div.innerHTML = `
+            ${replyHtml}
             <div class="photo-container">
                 <img src="${message.image}" alt="Фото" class="avatar-img-safe" data-avatar-letter="📷">
                 <div class="photo-time-badge">
-                    <span class="photo-time-text">${time}</span>${checks}
+                    <span class="photo-time-text">${time}</span>${statusHtml}
                 </div>
             </div>`;
         const pc = div.querySelector('.photo-container');
@@ -844,11 +856,12 @@ function buildMessageElement(message) {
         };
     } else {
         div.innerHTML = `
-            <div class="msg-text-content">${escapeHtml(message.text || '')}${editedMark}</div>
-            <div class="msg-meta">${time}${checks}</div>`;
+            ${replyHtml}
+            <div class="msg-text-content">${escapeHtml(message.text || '')}</div>
+            <div class="msg-meta">${time}${statusHtml}</div>`;
     }
 
-    if (isSent) initMessageLongPress(div, message.id);
+    initMessageLongPress(div, message.id, isSent);
     return div;
 }
 
@@ -884,7 +897,7 @@ function scrollToBottom() {
 }
 
 // ============================================================
-// ОТПРАВКА
+// ОТПРАВКА (и сохранение редактирования)
 // ============================================================
 
 async function sendMessage() {
@@ -900,6 +913,49 @@ async function sendMessage() {
     const chatId = parseInt(chatScreen.dataset.chatId);
     if (!Number.isFinite(chatId)) return;
 
+    // === РЕЖИМ РЕДАКТИРОВАНИЯ ===
+    if (editingMessageId) {
+        if (!text) { showToast('Сообщение не может быть пустым'); return; }
+
+        try {
+            const res = await fetch(`/api/chats/${chatId}/messages/${editingMessageId}`, {
+                method: 'PATCH',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ userId: currentUser.id, text: text })
+            });
+            if (!res.ok) throw new Error('HTTP ' + res.status);
+
+            const updated = await res.json();
+
+            const el = document.querySelector(`.chat-message[data-msg-id="${editingMessageId}"]`);
+            if (el) {
+                const contentDiv = el.querySelector('.msg-text-content');
+                if (contentDiv) contentDiv.textContent = updated.text;
+
+                const meta = el.querySelector('.msg-meta');
+                if (meta) {
+                    const checks = meta.querySelector('.msg-checks');
+                    if (checks) checks.remove();
+                    if (!meta.querySelector('.msg-edited-mark')) {
+                        const mark = document.createElement('span');
+                        mark.className = 'msg-edited-mark';
+                        mark.textContent = 'Изм.';
+                        meta.appendChild(mark);
+                    }
+                }
+            }
+
+            cancelEdit();
+            if (tg.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
+            fetchChatsFromServer();
+        } catch (e) {
+            console.error('editMessage:', e);
+            showToast('Не удалось изменить сообщение');
+        }
+        return;
+    }
+
+    // === ОБЫЧНАЯ ОТПРАВКА ===
     if (connection.state === signalR.HubConnectionState.Reconnecting) {
         showToast("Переподключение...");
         try {
@@ -923,18 +979,20 @@ async function sendMessage() {
         }
     }
 
+    const uid = parseInt(currentUser.id);
+    const replyId = replyToMessage ? parseInt(replyToMessage.id) : null;
+
     input.value = '';
     input.style.height = 'auto';
     attachedChatPhotos = [];
     renderAttachedPhotos();
     checkChatInput();
-
-    const uid = parseInt(currentUser.id);
+    cancelReply();
 
     try {
-        if (text) await connection.invoke("SendMessage", chatId, uid, text, null);
+        if (text) await connection.invoke("SendMessage", chatId, uid, text, null, replyId);
         for (const src of photos) {
-            await connection.invoke("SendMessage", chatId, uid, "", src);
+            await connection.invoke("SendMessage", chatId, uid, "", src, replyId);
         }
     } catch (err) {
         console.error("Send error:", err);
@@ -1056,15 +1114,15 @@ function removeAttachedPhoto(index) {
 // ДЕЙСТВИЯ С СООБЩЕНИЕМ
 // ============================================================
 
-function initMessageLongPress(msgElement, msgId) {
+function initMessageLongPress(msgElement, msgId, isMine) {
     msgElement.addEventListener('contextmenu', e => e.preventDefault());
 
     let timer = null;
     const start = () => {
-        if (document.querySelector('.edit-textarea')) return;
+        if (editingMessageId) return;
         timer = setTimeout(() => {
             if (tg.HapticFeedback) tg.HapticFeedback.selectionChanged();
-            showMessageActions(msgId);
+            showMessageActions(msgId, isMine);
         }, 500);
     };
     const end = () => { if (timer) { clearTimeout(timer); timer = null; } };
@@ -1076,12 +1134,38 @@ function initMessageLongPress(msgElement, msgId) {
     msgElement.addEventListener('touchmove', end);
 }
 
-function showMessageActions(msgId) {
+function showMessageActions(msgId, isMine) {
     selectedMessageId = msgId;
+    selectedMessageIsMine = !!isMine;
+
+    // Чужие сообщения — только "Ответить"
+    const editBtn = document.getElementById('menuEditBtn');
+    const deleteBtn = document.getElementById('menuDeleteBtn');
+    if (editBtn) editBtn.style.display = isMine ? 'flex' : 'none';
+    if (deleteBtn) deleteBtn.style.display = isMine ? 'flex' : 'none';
+
     const overlay = document.getElementById('msgOverlay');
     const widget = document.getElementById('msgActionWidget');
+    const msgEl = document.querySelector(`.chat-message[data-msg-id="${msgId}"]`);
+
     if (overlay) overlay.classList.add('active');
-    if (widget) widget.classList.add('active');
+    if (msgEl) msgEl.classList.add('msg-selected');
+
+    if (widget) {
+        widget.classList.add('active');
+        if (msgEl) {
+            requestAnimationFrame(() => {
+                const rect = msgEl.getBoundingClientRect();
+                const widgetWidth = widget.offsetWidth || 180;
+                let left = isMine ? rect.right - widgetWidth : rect.left;
+                left = Math.max(12, Math.min(left, window.innerWidth - widgetWidth - 12));
+                widget.style.left = left + 'px';
+                widget.style.top = (rect.bottom + 8) + 'px';
+                widget.style.transform = 'none';
+                widget.style.bottom = 'auto';
+            });
+        }
+    }
 }
 
 function closeMessageActions() {
@@ -1090,38 +1174,185 @@ function closeMessageActions() {
     const widget = document.getElementById('msgActionWidget');
     if (overlay) overlay.classList.remove('active');
     if (widget) widget.classList.remove('active');
+    document.querySelectorAll('.chat-message.msg-selected').forEach(el => el.classList.remove('msg-selected'));
 }
+
+// ---------- УДАЛЕНИЕ С ПОДТВЕРЖДЕНИЕМ ----------
 
 function deleteSelectedMessage() {
     if (!selectedMessageId) return;
+    const msgId = selectedMessageId;
     closeMessageActions();
+    showDeleteConfirm(msgId);
 }
+
+function showDeleteConfirm(msgId) {
+    let modal = document.getElementById('deleteConfirmModal');
+    if (!modal) {
+        modal = document.createElement('div');
+        modal.id = 'deleteConfirmModal';
+        modal.className = 'delete-confirm-overlay';
+        modal.innerHTML = `
+            <div class="delete-confirm-box">
+                <div class="delete-confirm-text">Вы действительно хотите удалить это сообщение?</div>
+                <div class="delete-confirm-buttons">
+                    <button class="delete-confirm-btn cancel" type="button" id="deleteCancelBtn">Нет</button>
+                    <button class="delete-confirm-btn confirm" type="button" id="deleteYesBtn">Да</button>
+                </div>
+            </div>`;
+        document.body.appendChild(modal);
+    }
+
+    modal.classList.add('active');
+
+    const yesBtn = document.getElementById('deleteYesBtn');
+    const noBtn = document.getElementById('deleteCancelBtn');
+
+    yesBtn.onclick = async () => {
+        modal.classList.remove('active');
+        await performDeleteMessage(msgId);
+    };
+    noBtn.onclick = () => {
+        modal.classList.remove('active');
+    };
+}
+
+async function performDeleteMessage(msgId) {
+    if (!currentChatId) return;
+
+    try {
+        const res = await fetch(`/api/chats/${currentChatId}/messages/${msgId}?userId=${currentUser.id}`, {
+            method: 'DELETE'
+        });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+
+        const el = document.querySelector(`.chat-message[data-msg-id="${msgId}"]`);
+        if (el) el.remove();
+
+        if (tg.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
+        fetchChatsFromServer();
+    } catch (e) {
+        console.error('deleteMessage:', e);
+        showToast('Не удалось удалить сообщение');
+    }
+}
+
+// ---------- РЕДАКТИРОВАНИЕ ЧЕРЕЗ ПОЛЕ ВВОДА ----------
 
 function startEditMessage() {
     if (!selectedMessageId) return;
-    const chatScreen = document.getElementById('chatScreen');
-    if (!chatScreen) return;
 
-    const chatId = parseInt(chatScreen.dataset.chatId);
     const msgDiv = document.querySelector(`.chat-message[data-msg-id="${selectedMessageId}"]`);
     if (!msgDiv) { closeMessageActions(); return; }
 
     const contentDiv = msgDiv.querySelector('.msg-text-content');
-    if (!contentDiv) { closeMessageActions(); return; }
+    if (!contentDiv) {
+        showToast('Можно редактировать только текстовые сообщения');
+        closeMessageActions();
+        return;
+    }
 
-    contentDiv.innerHTML = `<textarea class="edit-textarea" id="editArea">${escapeHtml(contentDiv.innerText)}</textarea><button class="edit-confirm-btn" onclick="confirmEdit('${chatId}', '${selectedMessageId}')">Сохранить</button>`;
+    editingMessageId = selectedMessageId;
+    closeMessageActions();
 
-    const ta = document.getElementById('editArea');
-    if (ta) { ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); }
+    const input = document.getElementById('chatInput');
+    if (input) {
+        input.value = contentDiv.innerText.trim();
+        input.focus();
+        input.setSelectionRange(input.value.length, input.value.length);
+        checkChatInput();
+    }
 
-    const widget = document.getElementById('msgActionWidget');
-    if (widget) widget.classList.remove('active');
+    showEditBanner();
 }
 
+function showEditBanner() {
+    let banner = document.getElementById('editBanner');
+    if (!banner) {
+        banner = document.createElement('div');
+        banner.id = 'editBanner';
+        banner.className = 'edit-banner';
+        banner.innerHTML = `
+            <span class="edit-banner-text">
+                <svg viewBox="0 0 24 24" width="14" height="14" style="vertical-align:-2px;margin-right:4px;"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+                Редактирование сообщения
+            </span>
+            <button class="edit-banner-cancel" type="button" onclick="cancelEdit()">✕</button>`;
+        const inputArea = document.querySelector('.chat-input-area');
+        if (inputArea && inputArea.parentNode) {
+            inputArea.parentNode.insertBefore(banner, inputArea);
+        }
+    }
+    banner.style.display = 'flex';
+}
+
+function cancelEdit() {
+    editingMessageId = null;
+    const banner = document.getElementById('editBanner');
+    if (banner) banner.style.display = 'none';
+    const input = document.getElementById('chatInput');
+    if (input) { input.value = ''; checkChatInput(); }
+}
+
+// Совместимость со старым вызовом
 function confirmEdit(chatId, msgId) {
-    const el = document.getElementById('editArea');
-    if (!el || !el.value.trim()) return;
+    sendMessage();
+}
+
+// ============================================================
+// ОТВЕТ НА СООБЩЕНИЕ
+// ============================================================
+
+function startReplyMessage() {
+    if (!selectedMessageId) return;
+
+    const msgEl = document.querySelector(`.chat-message[data-msg-id="${selectedMessageId}"]`);
+    if (!msgEl) { closeMessageActions(); return; }
+
+    const contentDiv = msgEl.querySelector('.msg-text-content');
+    const isImage = msgEl.classList.contains('photo-msg');
+    const isMine = msgEl.classList.contains('sent');
+
+    replyToMessage = {
+        id: selectedMessageId,
+        text: isImage ? '📷 Фотография' : (contentDiv ? contentDiv.innerText.trim() : ''),
+        name: isMine ? (currentUser.firstName || 'Вы') : (currentChatPeer?.name || 'Собеседник'),
+        isImage: isImage
+    };
+
     closeMessageActions();
+    showReplyBanner();
+
+    const input = document.getElementById('chatInput');
+    if (input) input.focus();
+}
+
+function showReplyBanner() {
+    const banner = document.getElementById('replyBanner');
+    if (!banner || !replyToMessage) return;
+
+    const nameEl = document.getElementById('replyBannerName');
+    const textEl = document.getElementById('replyBannerText');
+    if (nameEl) nameEl.textContent = 'В ответ ' + replyToMessage.name;
+    if (textEl) textEl.textContent = replyToMessage.text.length > 60
+        ? replyToMessage.text.substring(0, 60) + '…'
+        : replyToMessage.text;
+
+    banner.style.display = 'flex';
+}
+
+function cancelReply() {
+    replyToMessage = null;
+    const banner = document.getElementById('replyBanner');
+    if (banner) banner.style.display = 'none';
+}
+
+function scrollToMessage(msgId) {
+    const el = document.querySelector(`.chat-message[data-msg-id="${msgId}"]`);
+    if (!el) return;
+    el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    el.classList.add('msg-highlight');
+    setTimeout(() => el.classList.remove('msg-highlight'), 1500);
 }
 
 // ============================================================
@@ -1191,6 +1422,12 @@ Object.assign(window, {
     deleteSelectedMessage,
     startEditMessage,
     confirmEdit,
+    cancelEdit,
+    showDeleteConfirm,
+    performDeleteMessage,
+    startReplyMessage,
+    cancelReply,
+    scrollToMessage,
     formatLastSeen,
     renderChatHeader,
     avatarMarkup,

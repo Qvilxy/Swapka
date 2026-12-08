@@ -38,6 +38,12 @@ namespace Swapka.Api.Models
         public bool IsDelivered { get; set; } = false;
         public bool Edited { get; set; } = false;
 
+        // Ответ на сообщение
+        public int? ReplyToId { get; set; }
+        public string? ReplyToText { get; set; }
+        public string? ReplyToName { get; set; }
+        public bool ReplyToIsImage { get; set; } = false;
+
         [JsonIgnore]
         public Chat? Chat { get; set; }
     }
