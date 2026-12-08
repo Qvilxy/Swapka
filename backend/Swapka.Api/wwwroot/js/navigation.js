@@ -14,19 +14,29 @@ let indicatorPhysics = {
     cachedItemWidth: 0 
 };
 
+// --- ХЕЛПЕР: сброс состояния чата при уходе ---
+function resetChatVisibility() {
+    try {
+        if (typeof isChatVisible !== 'undefined') {
+            const chatScreen = document.getElementById('chatScreen');
+            if (!chatScreen || !chatScreen.classList.contains('active')) {
+                isChatVisible = false;
+            }
+        }
+    } catch(e) {}
+}
+
 // --- NAVIGATION CORE ---
 function navigateTo(screenId, data = null) {
     try { closeMessageActions(); } catch(e) {}
     const currentScreen = getCurrentScreenId();
 
-    // Пушим только при реальной смене экрана и без дублей подряд
     if (currentScreen && currentScreen !== screenId) {
         if (navStack[navStack.length - 1] !== currentScreen) {
             navStack.push(currentScreen);
         }
     }
 
-    // Скрываем все экраны
     document.querySelectorAll('.page, .chat-screen, .detail-modal').forEach(el => {
         el.classList.remove('active');
     });
@@ -45,7 +55,11 @@ function navigateTo(screenId, data = null) {
         targetEl.classList.add('active');
     }
 
-    // Управление видимостью навбара
+    // Сбрасываем видимость чата если уходим не в чат
+    if (screenId !== 'chat') {
+        resetChatVisibility();
+    }
+
     const bottomNav = document.getElementById('bottomNav');
     if (mainTabs.includes(screenId)) {
         if (bottomNav) bottomNav.classList.remove('hidden');
@@ -68,10 +82,8 @@ function navigateTo(screenId, data = null) {
 
     updateTelegramBackButton();
     
-    // Обновление данных при переходе (БЕЗОПАСНЫЕ ВЫЗОВЫ)
     try {
         if (screenId === 'messages') {
-            // ИСПРАВЛЕНО: используем новую функцию для SignalR, если она есть
             if (typeof fetchChatsFromServer === 'function') {
                 fetchChatsFromServer();
             } else if (typeof renderMessages === 'function') {
@@ -85,13 +97,11 @@ function navigateTo(screenId, data = null) {
         if (screenId === 'otherProfile' && data && typeof renderOtherProfile === 'function') renderOtherProfile(data);
     } catch(e) { console.warn('Render error:', e); }
 
-    // Основные табы сбрасывают историю навигации
     if (['home', 'messages', 'profile'].includes(screenId)) {
         navStack.length = 0;
         navStack.push(screenId);
     }
 
-    // Сброс скролла активной страницы
     const activePage = document.querySelector('.page.active');
     if (activePage) activePage.scrollTop = 0;
 }
@@ -110,6 +120,17 @@ function goBack() {
     if (reviewsModal && reviewsModal.classList.contains('active')) {
         closeReviewsModal();
         return;
+    }
+
+    // Если уходим из чата — сбрасываем видимость
+    const chatScreen = document.getElementById('chatScreen');
+    if (chatScreen && chatScreen.classList.contains('active')) {
+        try {
+            if (typeof isChatVisible !== 'undefined') isChatVisible = false;
+            if (typeof currentChatId !== 'undefined') currentChatId = null;
+            if (typeof currentChatPeer !== 'undefined') currentChatPeer = null;
+            if (typeof stopPresenceTicker === 'function') stopPresenceTicker();
+        } catch(e) {}
     }
 
     if (navStack.length <= 1) {
@@ -137,6 +158,11 @@ function goBack() {
     else if (previousScreen === 'detail') targetEl = document.getElementById('detailModal');
 
     if (targetEl) targetEl.classList.add('active');
+
+    // Сбрасываем видимость чата если возвращаемся не в чат
+    if (previousScreen !== 'chat') {
+        resetChatVisibility();
+    }
 
     const bottomNav = document.getElementById('bottomNav');
     if (mainTabs.includes(previousScreen)) {
@@ -204,9 +230,7 @@ function updateTelegramBackButton() {
         } else {
             tg.BackButton.show();
         }
-    } catch(e) {
-        // Вне Telegram BackButton может не работать — игнорируем
-    }
+    } catch(e) {}
 }
 
 // --- INDICATOR PHYSICS ---
@@ -263,9 +287,8 @@ function switchTab(tab, index) {
     }, 50);
 }
 
-// --- ДЕЛЕГИРОВАНИЕ СОБЫТИЙ (работает даже если элементы появятся позже) ---
+// --- ДЕЛЕГИРОВАНИЕ СОБЫТИЙ ---
 function setupNavigationEvents() {
-    // Клики по табам через делегирование
     document.addEventListener('click', function(e) {
         const navItem = e.target.closest('.nav-item');
         if (!navItem) return;
@@ -280,7 +303,6 @@ function setupNavigationEvents() {
         }
     });
 
-    // Touch events для физики индикатора (через делегирование)
     document.addEventListener('touchstart', function(e) {
         const navPill = e.target.closest('#navPill');
         if (!navPill) return;
@@ -409,7 +431,7 @@ function setupEdgeSwipe() {
     }, { passive: true });
 }
 
-// Telegram Back Button Handler (безопасная версия)
+// Telegram Back Button Handler
 try {
     tg.BackButton.onClick(() => {
         try {
@@ -438,6 +460,4 @@ try {
             console.warn('BackButton handler error:', e);
         }
     });
-} catch(e) {
-    // Вне Telegram BackButton не поддерживается — игнорируем
-}
+} catch(e) {}

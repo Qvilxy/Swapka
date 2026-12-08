@@ -5,6 +5,12 @@ let currentChatId = null;
 let currentChatPeer = null;
 let presenceTimer = null;
 let heartbeatTimer = null;
+let isChatVisible = false;
+let currentChatAd = null;
+
+// ============================================================
+// НАПРАВЛЕНИЕ ЛЕНТЫ
+// ============================================================
 
 function ensureFeedDirection() {
     const container = document.getElementById('chatMessages');
@@ -13,6 +19,10 @@ function ensureFeedDirection() {
     container.style.justifyContent = 'flex-start';
     return container;
 }
+
+// ============================================================
+// ВРЕМЯ
+// ============================================================
 
 function toMs(value) {
     if (value === null || value === undefined || value === '') return 0;
@@ -76,14 +86,48 @@ function formatLastSeen(lastSeen, isOnline) {
     return 'Был(а) ' + new Date(ms).toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' });
 }
 
+// ============================================================
+// ГАЛОЧКИ СТАТУСА
+// ============================================================
+
+const CHECK_SVG_SINGLE = '<svg viewBox="0 0 12 11"><path d="M11.07.7a.5.5 0 0 0-.7 0L4.5 6.56 2.13 4.2a.5.5 0 0 0-.7.7l2.72 2.72a.5.5 0 0 0 .7 0L11.07 1.4a.5.5 0 0 0 0-.7z"/></svg>';
+
+const CHECK_SVG_DOUBLE = '<svg viewBox="0 0 16 11"><path d="M11.07.7a.5.5 0 0 0-.7 0L4.5 6.56 2.13 4.2a.5.5 0 0 0-.7.7l2.72 2.72a.5.5 0 0 0 .7 0L11.07 1.4a.5.5 0 0 0 0-.7z"/><path d="M15.07.7a.5.5 0 0 0-.7 0L8.5 6.56 7.8 5.85l-.7.7 1.05 1.06a.5.5 0 0 0 .7 0L15.07 1.4a.5.5 0 0 0 0-.7z"/></svg>';
+
+function checksMarkup(message) {
+    const isRead = message.isRead || message.read;
+    const isDelivered = message.isDelivered || message.delivered || isRead;
+
+    if (isRead) return `<span class="msg-checks read">${CHECK_SVG_DOUBLE}</span>`;
+    if (isDelivered) return `<span class="msg-checks delivered">${CHECK_SVG_DOUBLE}</span>`;
+    return `<span class="msg-checks sent-only">${CHECK_SVG_SINGLE}</span>`;
+}
+
+// ============================================================
+// АВАТАРКИ (безопасная версия — без inline onerror)
+// ============================================================
+
 function avatarMarkup(name, photo) {
     const src = getAvatarSrc(photo);
-    if (src) {
-        return `<img src="${src}" alt="" onerror="this.parentNode.innerHTML='<div class=&quot;avatar-letter&quot;>${escapeHtml((name || '?').charAt(0).toUpperCase())}</div>'">`;
+    const letter = (name || '?').trim().charAt(0).toUpperCase() || '?';
+    const safeLetter = escapeHtml(letter);
+
+    if (!src) {
+        return `<div class="avatar-letter">${safeLetter}</div>`;
     }
-    const letter = (name || '?').trim().charAt(0).toUpperCase();
-    return `<div class="avatar-letter">${escapeHtml(letter)}</div>`;
+
+    return `<img src="${src}" alt="" data-avatar-letter="${safeLetter}" class="avatar-img-safe">`;
 }
+
+// Глобальный обработчик ошибок загрузки аватарок (capture phase)
+document.addEventListener('error', function(e) {
+    var img = e.target;
+    if (!img || !img.classList || !img.classList.contains('avatar-img-safe')) return;
+    var letter = img.getAttribute('data-avatar-letter') || '?';
+    var parent = img.parentNode;
+    if (!parent) return;
+    parent.innerHTML = '<div class="avatar-letter">' + letter + '</div>';
+}, true);
 
 function renderChatHeader() {
     if (!currentChatPeer) return;
@@ -113,17 +157,118 @@ function stopPresenceTicker() {
     if (presenceTimer) { clearInterval(presenceTimer); presenceTimer = null; }
 }
 
+// ============================================================
+// БЕЙДЖ НЕПРОЧИТАННЫХ
+// ============================================================
+
+function updateMessagesBadge(totalUnread) {
+    const badge = document.getElementById('messagesTabBadge');
+    if (!badge) return;
+
+    const count = Number(totalUnread) || 0;
+
+    if (count > 0) {
+        badge.textContent = count > 99 ? '99+' : String(count);
+        badge.style.display = 'flex';
+    } else {
+        badge.textContent = '0';
+        badge.style.display = 'none';
+    }
+}
+
+// ============================================================
+// КАРТОЧКА ОБЪЯВЛЕНИЯ В ЧАТЕ
+// ============================================================
+
+async function loadChatAdCard(chatId) {
+    const wrapper = document.getElementById('chatAdToggleWrapper');
+    const card = document.getElementById('chatAdCard');
+    const btn = document.getElementById('chatAdToggleBtn');
+    if (!wrapper || !card) return;
+
+    wrapper.style.display = 'none';
+    card.style.display = 'none';
+    if (btn) btn.classList.remove('expanded');
+    currentChatAd = null;
+
+    try {
+        const res = await fetch(`/api/chats/${chatId}/meta`);
+        if (!res.ok) return;
+        const meta = await res.json();
+        if (!meta.adId) return;
+
+        // Ищем объявление в кэше или загружаем
+        let ad = (adsCache || []).find(a => String(a.id) === String(meta.adId));
+        if (!ad) {
+            const adsRes = await fetch('/api/ads');
+            if (adsRes.ok) {
+                const ads = await adsRes.json();
+                ad = ads.find(a => String(a.id) === String(meta.adId));
+            }
+        }
+        if (!ad) return;
+
+        currentChatAd = ad;
+
+        const photos = typeof normalizePhotos === 'function'
+            ? normalizePhotos(ad.photos)
+            : (Array.isArray(ad.photos) ? ad.photos : []);
+
+        const imgEl = document.getElementById('chatAdCardImg');
+        const titleEl = document.getElementById('chatAdCardTitle');
+        const priceEl = document.getElementById('chatAdCardPrice');
+
+        if (imgEl) imgEl.src = photos[0] || '';
+        if (titleEl) titleEl.textContent = ad.title || '';
+        if (priceEl) priceEl.textContent = typeof formatPriceText === 'function'
+            ? formatPriceText(ad.price)
+            : formatPrice(ad.price);
+
+        wrapper.style.display = 'flex';
+    } catch (e) {
+        console.warn('loadChatAdCard:', e);
+    }
+}
+
+function toggleChatAdCard() {
+    const card = document.getElementById('chatAdCard');
+    const btn = document.getElementById('chatAdToggleBtn');
+    if (!card) return;
+
+    const isOpen = card.style.display !== 'none';
+    card.style.display = isOpen ? 'none' : 'flex';
+    if (btn) btn.classList.toggle('expanded', !isOpen);
+    if (tg.HapticFeedback) tg.HapticFeedback.selectionChanged();
+}
+
+function openAdFromChat() {
+    if (!currentChatAd) return;
+    window.currentAdData = currentChatAd;
+    if (typeof renderDetailModalContent === 'function') renderDetailModalContent(currentChatAd);
+    navigateTo('detail');
+}
+
+// ============================================================
+// SIGNALR
+// ============================================================
+
 function initSignalR() {
     connection = new signalR.HubConnectionBuilder()
         .withUrl("/chatHub")
-        .withAutomaticReconnect()
+        .withAutomaticReconnect([0, 2000, 5000, 10000, 30000])
         .build();
 
     connection.on("ReceiveMessage", (message) => {
         if (Number(currentChatId) === Number(message.chatId)) {
             appendMessageToUI(message);
             scrollToBottom();
-            markChatRead(currentChatId);
+
+            if (isChatVisible) {
+                markChatRead(currentChatId);
+                if (connection.state === signalR.HubConnectionState.Connected) {
+                    connection.invoke("MarkMessagesRead", currentChatId, parseInt(currentUser.id)).catch(() => {});
+                }
+            }
 
             if (currentChatPeer && Number(message.senderId) === Number(currentChatPeer.id)) {
                 currentChatPeer.isOnline = true;
@@ -134,6 +279,30 @@ function initSignalR() {
             fetchChatsFromServer();
             showToast("Новое сообщение");
         }
+    });
+
+    connection.on("MessageDelivered", (data) => {
+        const el = document.querySelector(`.chat-message[data-msg-id="${data.messageId}"]`);
+        if (!el) return;
+        const checks = el.querySelector('.msg-checks');
+        if (checks && !checks.classList.contains('read')) {
+            checks.className = 'msg-checks delivered';
+            checks.innerHTML = CHECK_SVG_DOUBLE;
+        }
+    });
+
+    connection.on("MessagesRead", (data) => {
+        if (!data.messageIds) return;
+        data.messageIds.forEach(id => {
+            const el = document.querySelector(`.chat-message[data-msg-id="${id}"]`);
+            if (!el) return;
+            const checks = el.querySelector('.msg-checks');
+            if (checks) {
+                checks.className = 'msg-checks read';
+                checks.innerHTML = CHECK_SVG_DOUBLE;
+            }
+        });
+        fetchChatsFromServer();
     });
 
     connection.on("ChatUpdated", () => fetchChatsFromServer());
@@ -147,15 +316,30 @@ function initSignalR() {
         fetchChatsFromServer();
     });
 
-    connection.onreconnected(() => registerPresence());
+    connection.onreconnecting(() => {
+        console.log("[SignalR] Reconnecting...");
+    });
+
+    connection.onreconnected(() => {
+        console.log("[SignalR] Reconnected");
+        registerPresence();
+        if (currentChatId) {
+            connection.invoke("JoinChatRoom", currentChatId).catch(() => {});
+        }
+        fetchChatsFromServer();
+    });
+
+    connection.onclose(() => {
+        console.log("[SignalR] Connection closed");
+    });
 
     connection.start()
         .then(() => {
-            console.log("SignalR Connected");
+            console.log("[SignalR] Connected");
             registerPresence();
             fetchChatsFromServer();
         })
-        .catch(err => console.error("SignalR Connection Error: ", err.toString()));
+        .catch(err => console.error("[SignalR] Connection Error:", err.toString()));
 }
 
 async function syncMyProfile() {
@@ -179,11 +363,12 @@ async function syncMyProfile() {
         if (res.ok) {
             const saved = await res.json();
             if (saved.name && currentUser.isGuest) currentUser.firstName = saved.name;
-            if (saved.photo && !currentUser.photoUrl) currentUser.photoUrl = saved.photo;
+            if (saved.photo) {
+                currentUser.photoUrl = saved.photo;
+                if (typeof setupProfile === 'function') setupProfile();
+            }
         }
-    } catch (e) {
-        console.warn('Profile sync failed:', e);
-    }
+    } catch (e) { console.warn('Profile sync failed:', e); }
 }
 
 async function registerPresence() {
@@ -198,9 +383,7 @@ async function registerPresence() {
 
     try {
         await connection.invoke("JoinUserGroup", uid, name, currentUser.username || null, photo);
-    } catch (e) {
-        console.error("Presence error:", e);
-    }
+    } catch (e) { console.error("Presence error:", e); }
 
     if (heartbeatTimer) clearInterval(heartbeatTimer);
     heartbeatTimer = setInterval(() => {
@@ -210,23 +393,27 @@ async function registerPresence() {
     }, 60000);
 }
 
+// ============================================================
+// СПИСОК ЧАТОВ
+// ============================================================
+
 async function fetchChatsFromServer() {
     if (!currentUser || !currentUser.id) return;
     try {
         const response = await fetch(`/api/chats/user/${currentUser.id}`);
         if (response.ok) renderMessagesList(await response.json());
-    } catch (e) {
-        console.error("Ошибка загрузки чатов:", e);
-    }
+    } catch (e) { console.error("Ошибка загрузки чатов:", e); }
 }
 
 function renderMessagesList(chats) {
     const container = document.getElementById('messagesList');
     if (!container) return;
 
+    closeOpenedChatItem();
     container.innerHTML = '';
 
     if (!chats || chats.length === 0) {
+        updateMessagesBadge(0);
         if (typeof updateAllEmptyStates === 'function') updateAllEmptyStates();
         return;
     }
@@ -249,12 +436,32 @@ function renderMessagesList(chats) {
         const wrapper = document.createElement('div');
         wrapper.className = 'message-item-wrapper';
 
+        const deleteBg = document.createElement('div');
+        deleteBg.className = 'message-delete-bg';
+        deleteBg.innerHTML = `
+            <svg viewBox="0 0 24 24">
+                <polyline points="3 6 5 6 21 6"/>
+                <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
+                <line x1="10" y1="11" x2="10" y2="17"/>
+                <line x1="14" y1="11" x2="14" y2="17"/>
+            </svg>
+            <span>Удалить</span>`;
+
+        const deleteHit = document.createElement('button');
+        deleteHit.className = 'message-delete-btn';
+        deleteHit.type = 'button';
+        deleteHit.setAttribute('aria-label', 'Удалить чат');
+        deleteHit.onclick = (e) => {
+            e.stopPropagation();
+            deleteChatFromList(chat.id);
+        };
+
         const item = document.createElement('div');
         item.className = 'message-item';
-        item.onclick = () => openChatFromServer(chat, peer);
 
         const onlineDot = peer.isOnline ? '<span class="avatar-online-dot"></span>' : '';
-        const badge = chat.unreadCount > 0 ? `<div class="unread-badge">${chat.unreadCount}</div>` : '';
+        const unread = Number(chat.unreadCount) || 0;
+        const badge = unread > 0 ? `<div class="unread-badge">${unread > 99 ? '99+' : unread}</div>` : '';
 
         item.innerHTML = `
             <div class="message-avatar-wrap">
@@ -267,12 +474,168 @@ function renderMessagesList(chats) {
             </div>
             ${badge}`;
 
+        wrapper.appendChild(deleteBg);
         wrapper.appendChild(item);
+        wrapper.appendChild(deleteHit);
         container.appendChild(wrapper);
+
+        initChatSwipe(item, deleteBg, deleteHit, chat, peer);
     });
+
+    const totalUnread = chats.reduce((sum, c) => sum + (Number(c.unreadCount) || 0), 0);
+    updateMessagesBadge(totalUnread);
 
     if (typeof updateAllEmptyStates === 'function') updateAllEmptyStates();
 }
+
+// ============================================================
+// СВАЙП ЧАТА В СПИСКЕ (удаление ТОЛЬКО свайпом)
+// ============================================================
+
+const CHAT_SWIPE_WIDTH = 120;
+let openedChatItem = null;
+
+function closeOpenedChatItem() {
+    if (!openedChatItem) return;
+    const { item, bg, hit } = openedChatItem;
+    item.style.transform = 'translateX(0)';
+    bg.classList.remove('visible');
+    hit.classList.remove('visible');
+    openedChatItem = null;
+}
+
+function openChatItem(item, bg, hit) {
+    closeOpenedChatItem();
+    item.style.transform = `translateX(-${CHAT_SWIPE_WIDTH}px)`;
+    bg.classList.add('visible');
+    hit.classList.add('visible');
+    openedChatItem = { item, bg, hit };
+    if (tg.HapticFeedback) tg.HapticFeedback.impactOccurred('light');
+}
+
+function initChatSwipe(item, bg, hit, chat, peer) {
+    let startX = 0, startY = 0, currentX = 0;
+    let swiping = false, moved = false, isHorizontal = false;
+
+    item.addEventListener('touchstart', (e) => {
+        startX = e.touches[0].clientX;
+        startY = e.touches[0].clientY;
+        currentX = startX;
+        swiping = true;
+        moved = false;
+        isHorizontal = false;
+        item.classList.add('swiping');
+    }, { passive: true });
+
+    item.addEventListener('touchmove', (e) => {
+        if (!swiping) return;
+
+        const x = e.touches[0].clientX;
+        const y = e.touches[0].clientY;
+        const dx = startX - x;
+        const dy = Math.abs(startY - y);
+
+        if (!moved && (Math.abs(dx) > 6 || dy > 6)) {
+            moved = true;
+            isHorizontal = Math.abs(dx) > dy;
+        }
+
+        if (!isHorizontal) return;
+
+        currentX = x;
+        if (dx > 0) {
+            item.style.transform = `translateX(-${Math.min(dx, CHAT_SWIPE_WIDTH)}px)`;
+        } else {
+            const base = openedChatItem && openedChatItem.item === item ? CHAT_SWIPE_WIDTH : 0;
+            const shift = Math.max(0, base + dx);
+            item.style.transform = `translateX(-${shift}px)`;
+        }
+    }, { passive: true });
+
+    item.addEventListener('touchend', () => {
+        if (!swiping) return;
+        swiping = false;
+        item.classList.remove('swiping');
+
+        if (!isHorizontal) {
+            if (!openedChatItem || openedChatItem.item !== item) {
+                item.style.transform = 'translateX(0)';
+            }
+            return;
+        }
+
+        const dx = startX - currentX;
+        const wasOpen = openedChatItem && openedChatItem.item === item;
+        const threshold = wasOpen ? CHAT_SWIPE_WIDTH / 3 : CHAT_SWIPE_WIDTH / 2;
+
+        if (dx > threshold) {
+            openChatItem(item, bg, hit);
+        } else {
+            item.style.transform = 'translateX(0)';
+            bg.classList.remove('visible');
+            hit.classList.remove('visible');
+            if (wasOpen) openedChatItem = null;
+        }
+    });
+
+    item.addEventListener('click', (e) => {
+        if (moved) { moved = false; return; }
+
+        if (openedChatItem && openedChatItem.item !== item) {
+            closeOpenedChatItem();
+            return;
+        }
+
+        if (openedChatItem && openedChatItem.item === item) {
+            closeOpenedChatItem();
+            return;
+        }
+
+        // Тап по краю больше НЕ открывает удаление — только свайп
+        openChatFromServer(chat, peer);
+    });
+
+    item.addEventListener('mousedown', (e) => {
+        startX = e.clientX;
+        moved = false;
+    });
+}
+
+async function deleteChatFromList(chatId) {
+    if (!confirm('Удалить чат и всю переписку?')) return;
+
+    try {
+        const res = await fetch(`/api/chats/${chatId}`, { method: 'DELETE' });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+
+        closeOpenedChatItem();
+        await fetchChatsFromServer();
+
+        if (Number(currentChatId) === Number(chatId)) {
+            currentChatId = null;
+            currentChatPeer = null;
+            isChatVisible = false;
+            if (typeof goBack === 'function') goBack();
+        }
+
+        if (tg.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
+        showToast('Чат удалён');
+    } catch (e) {
+        console.error('deleteChatFromList:', e);
+        showToast('Не удалось удалить чат');
+    }
+}
+
+document.addEventListener('click', (e) => {
+    if (!openedChatItem) return;
+    if (!e.target.closest('.message-item-wrapper')) {
+        closeOpenedChatItem();
+    }
+});
+
+// ============================================================
+// ОТКРЫТИЕ ЧАТА
+// ============================================================
 
 async function startChatWithSeller(adId, sellerId, sellerName, sellerPhoto) {
     if (!connection || connection.state !== signalR.HubConnectionState.Connected) {
@@ -281,6 +644,30 @@ async function startChatWithSeller(adId, sellerId, sellerName, sellerPhoto) {
     }
 
     try {
+        // Сначала ищем существующий чат через API — защита от дублей
+        const existingRes = await fetch(`/api/chats/user/${currentUser.id}`);
+        if (existingRes.ok) {
+            const chats = await existingRes.json();
+            const existing = chats.find(c =>
+                Number(c.adId) === Number(adId) &&
+                (Number(c.buyerId) === Number(sellerId) || Number(c.sellerId) === Number(sellerId)) &&
+                (Number(c.buyerId) === Number(currentUser.id) || Number(c.sellerId) === Number(currentUser.id))
+            );
+            if (existing) {
+                const peer = {
+                    id: existing.otherUserId,
+                    name: existing.otherUserName,
+                    username: existing.otherUserUsername,
+                    photo: existing.otherUserPhoto,
+                    lastSeen: existing.otherUserLastSeen,
+                    isOnline: existing.otherUserIsOnline
+                };
+                await openChatFromServer(existing, peer);
+                return;
+            }
+        }
+
+        // Чата нет — создаём через SignalR
         const chat = await new Promise((resolve) => {
             const handler = (c) => { connection.off("ChatReady", handler); resolve(c); };
             connection.on("ChatReady", handler);
@@ -323,9 +710,7 @@ async function startChatWithSeller(adId, sellerId, sellerName, sellerPhoto) {
 
         await openChatFromServer(chat, peer);
 
-    } catch (err) {
-        console.error("Error starting chat:", err);
-    }
+    } catch (err) { console.error("Error starting chat:", err); }
 }
 
 async function openChatFromServer(chat, peer) {
@@ -338,6 +723,8 @@ async function openChatFromServer(chat, peer) {
         lastSeen: chat.otherUserLastSeen,
         isOnline: chat.otherUserIsOnline
     };
+
+    isChatVisible = true;
 
     renderChatHeader();
     startPresenceTicker();
@@ -357,19 +744,23 @@ async function openChatFromServer(chat, peer) {
     if (connection && connection.state === signalR.HubConnectionState.Connected) {
         try {
             await connection.invoke("JoinChatRoom", currentChatId);
-        } catch (err) {
-            console.error("Error joining chat room:", err);
-        }
+        } catch (err) { console.error("Error joining chat room:", err); }
     }
 
     try {
         const response = await fetch(`/api/chats/${currentChatId}/messages`);
         if (response.ok) renderChatHistory(await response.json());
-    } catch (e) {
-        console.error(e);
-    }
+    } catch (e) { console.error(e); }
+
+    // Загружаем карточку объявления под пилюлей
+    loadChatAdCard(currentChatId);
 
     markChatRead(currentChatId);
+    if (connection && connection.state === signalR.HubConnectionState.Connected) {
+        connection.invoke("MarkMessagesRead", currentChatId, parseInt(currentUser.id)).catch(() => {});
+    }
+
+    setTimeout(() => fetchChatsFromServer(), 500);
 }
 
 async function markChatRead(chatId) {
@@ -388,6 +779,10 @@ function openOtherProfileFromChat() {
         userPhoto: currentChatPeer.photo
     });
 }
+
+// ============================================================
+// РЕНДЕР СООБЩЕНИЙ
+// ============================================================
 
 function renderChatHistory(messages) {
     const container = ensureFeedDirection();
@@ -432,18 +827,25 @@ function buildMessageElement(message) {
     const time = date.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
     const editedMark = message.edited ? ' <span style="opacity:.6">(ред)</span>' : '';
 
+    const checks = isSent ? checksMarkup(message) : '';
+
     if (message.image) {
         div.innerHTML = `
             <div class="photo-container">
-                <img src="${message.image}" alt="Фото">
-                <div class="photo-time-badge">${time}</div>
+                <img src="${message.image}" alt="Фото" class="avatar-img-safe" data-avatar-letter="📷">
+                <div class="photo-time-badge">
+                    <span class="photo-time-text">${time}</span>${checks}
+                </div>
             </div>`;
         const pc = div.querySelector('.photo-container');
-        if (pc) pc.onclick = () => openFullscreenViewer(message.image);
+        if (pc) pc.onclick = (e) => {
+            if (e.target.closest('.photo-time-badge')) return;
+            openFullscreenViewer(message.image);
+        };
     } else {
         div.innerHTML = `
             <div class="msg-text-content">${escapeHtml(message.text || '')}${editedMark}</div>
-            <div class="msg-meta">${time}</div>`;
+            <div class="msg-meta">${time}${checks}</div>`;
     }
 
     if (isSent) initMessageLongPress(div, message.id);
@@ -481,6 +883,10 @@ function scrollToBottom() {
     });
 }
 
+// ============================================================
+// ОТПРАВКА
+// ============================================================
+
 async function sendMessage() {
     const input = document.getElementById('chatInput');
     if (!input || !connection) return;
@@ -494,9 +900,27 @@ async function sendMessage() {
     const chatId = parseInt(chatScreen.dataset.chatId);
     if (!Number.isFinite(chatId)) return;
 
+    if (connection.state === signalR.HubConnectionState.Reconnecting) {
+        showToast("Переподключение...");
+        try {
+            await new Promise((resolve, reject) => {
+                const timeout = setTimeout(() => reject(new Error('timeout')), 5000);
+                const handler = () => { clearTimeout(timeout); resolve(); };
+                connection.onreconnected(handler);
+            });
+        } catch (e) {
+            showToast("Нет соединения, попробуйте ещё раз");
+            return;
+        }
+    }
+
     if (connection.state !== signalR.HubConnectionState.Connected) {
-        showToast("Нет соединения, попробуйте ещё раз");
-        return;
+        try {
+            await connection.start();
+        } catch (e) {
+            showToast("Нет соединения, попробуйте ещё раз");
+            return;
+        }
     }
 
     input.value = '';
@@ -517,6 +941,10 @@ async function sendMessage() {
         showToast("Не удалось отправить сообщение");
     }
 }
+
+// ============================================================
+// ВЛОЖЕНИЯ
+// ============================================================
 
 function checkChatInput() {
     const input = document.getElementById('chatInput');
@@ -624,6 +1052,10 @@ function removeAttachedPhoto(index) {
     checkChatInput();
 }
 
+// ============================================================
+// ДЕЙСТВИЯ С СООБЩЕНИЕМ
+// ============================================================
+
 function initMessageLongPress(msgElement, msgId) {
     msgElement.addEventListener('contextmenu', e => e.preventDefault());
 
@@ -692,6 +1124,29 @@ function confirmEdit(chatId, msgId) {
     closeMessageActions();
 }
 
+// ============================================================
+// ОТСЛЕЖИВАНИЕ ВИДИМОСТИ ЧАТА
+// ============================================================
+
+document.addEventListener('visibilitychange', () => {
+    if (document.hidden) {
+        isChatVisible = false;
+    } else {
+        const chatScreen = document.getElementById('chatScreen');
+        if (chatScreen && chatScreen.classList.contains('active') && currentChatId) {
+            isChatVisible = true;
+            markChatRead(currentChatId);
+            if (connection && connection.state === signalR.HubConnectionState.Connected) {
+                connection.invoke("MarkMessagesRead", currentChatId, parseInt(currentUser.id)).catch(() => {});
+            }
+        }
+    }
+});
+
+// ============================================================
+// INIT
+// ============================================================
+
 document.addEventListener('DOMContentLoaded', () => {
     initSignalR();
 
@@ -708,12 +1163,17 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 });
 
+// ============================================================
+// EXPORT
+// ============================================================
+
 Object.assign(window, {
     initSignalR,
     syncMyProfile,
     registerPresence,
     fetchChatsFromServer,
     renderMessagesList,
+    updateMessagesBadge,
     startChatWithSeller,
     openChatFromServer,
     openOtherProfileFromChat,
@@ -734,8 +1194,16 @@ Object.assign(window, {
     formatLastSeen,
     renderChatHeader,
     avatarMarkup,
+    checksMarkup,
     toMs,
     parseServerDate,
     stableSortByTime,
-    ensureFeedDirection
+    ensureFeedDirection,
+    initChatSwipe,
+    deleteChatFromList,
+    closeOpenedChatItem,
+    openChatItem,
+    loadChatAdCard,
+    toggleChatAdCard,
+    openAdFromChat
 });

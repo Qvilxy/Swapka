@@ -6,19 +6,52 @@
     <meta name="theme-color" content="#ffffff">
     <title>Swapka</title>
 
+    <!-- Перехватчик ошибок: показывает красный блок вместо белого экрана -->
+    <script>
+    window.addEventListener('error', function(e) {
+        function show() {
+            var box = document.getElementById('errBox');
+            if (!box) {
+                box = document.createElement('div');
+                box.id = 'errBox';
+                box.style.cssText = 'position:fixed;top:0;left:0;right:0;background:#ff3b30;color:#fff;padding:10px;font-size:12px;z-index:99999;white-space:pre-wrap;max-height:50vh;overflow:auto;font-family:monospace;';
+                document.body.appendChild(box);
+            }
+            box.textContent += e.message + '\n' + (e.filename || '') + ':' + (e.lineno || '') + '\n\n';
+        }
+        if (document.body) show();
+        else document.addEventListener('DOMContentLoaded', show);
+    });
+
+    window.addEventListener('unhandledrejection', function(e) {
+        function show() {
+            var box = document.getElementById('errBox');
+            if (!box) {
+                box = document.createElement('div');
+                box.id = 'errBox';
+                box.style.cssText = 'position:fixed;top:0;left:0;right:0;background:#ff9f0a;color:#000;padding:10px;font-size:12px;z-index:99999;white-space:pre-wrap;max-height:50vh;overflow:auto;font-family:monospace;';
+                document.body.appendChild(box);
+            }
+            box.textContent += 'Promise: ' + (e.reason && e.reason.message ? e.reason.message : e.reason) + '\n\n';
+        }
+        if (document.body) show();
+        else document.addEventListener('DOMContentLoaded', show);
+    });
+    </script>
+
     <!-- Стили -->
-    <link rel="stylesheet" href="/css/main.css">
+    <link rel="stylesheet" href="/css/main.css?v=3">
 
     <!-- Telegram Web Apps SDK (должен быть первым) -->
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
-    
-    <!-- SignalR Client Library (ОБЯЗАТЕЛЬНО ДЛЯ ЧАТА) -->
+
+    <!-- SignalR Client Library -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/microsoft-signalr/8.0.0/signalr.min.js"></script>
 </head>
 <body>
 
     <!-- ============================================================
-         SPLASH SCREEN — виден до загрузки компонентов
+         SPLASH SCREEN
          ============================================================ -->
     <div class="splash-screen" id="splashScreen">
         <img src="/assets/img/logo_s.png" alt="Swapka" class="splash-logo">
@@ -26,7 +59,6 @@
 
     <!-- ============================================================
          КАРКАС ПРИЛОЖЕНИЯ
-         Компоненты подгружаются через fetch в app.js
          ============================================================ -->
 
     <!-- Шапка: components/header.html -->
@@ -45,14 +77,23 @@
          СКРИПТЫ
          Порядок критичен: core.js первый, app.js последний
          ============================================================ -->
-    <script src="/js/core.js"></script>
-    <script src="/js/utils.js"></script>
-    <script src="/js/api.js"></script>
-    <script src="/js/navigation.js"></script>
-    <script src="/js/ads.js"></script>
-    <script src="/js/chat.js"></script> <!-- Теперь использует SignalR -->
-    <script src="/js/profile.js"></script>
-    <script src="/js/app.js"></script>
+    <script src="/js/core.js?v=3"></script>
+    <script src="/js/api.js?v=3"></script>
+    <script src="/js/navigation.js?v=3"></script>
+    <script src="/js/ads.js?v=3"></script>
+    <script src="/js/chat.js?v=3"></script>
+    <script src="/js/profile.js?v=3"></script>
+    <script src="/js/app.js?v=3"></script>
+
+    <!-- Страховка: если initApp упал, сплэш уйдёт через 6 секунд -->
+    <script>
+    setTimeout(function() {
+        var s = document.getElementById('splashScreen');
+        if (s && getComputedStyle(s).display !== 'none') {
+            s.style.display = 'none';
+        }
+    }, 6000);
+    </script>
 
 </body>
 </html>

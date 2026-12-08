@@ -230,7 +230,7 @@ body {
 .header-logo {
     height: auto;
     width: auto;
-    max-height: calc(var(--header-height) - 14px);  /* 57px при шапке 71px */
+    max-height: calc(var(--header-height) - 14px);
     max-width: 82%;
     object-fit: contain;
     display: block;
@@ -522,6 +522,10 @@ body {
 .message-item.swiping { transition: none; }
 .message-item:hover { background: var(--bg-secondary); }
 
+/* ============================================================
+   >>> АВАТАРКИ: СПИСОК ЧАТОВ <<<
+   ============================================================ */
+
 .message-avatar {
     width: 56px; height: 56px; border-radius: 50%;
     margin-right: 14px;
@@ -531,6 +535,51 @@ body {
 }
 
 .message-avatar img { width: 100%; height: 100%; object-fit: cover; }
+
+.message-avatar-wrap {
+    position: relative;
+    flex-shrink: 0;
+    margin-right: 14px;
+}
+
+.message-avatar-wrap .message-avatar { margin-right: 0; }
+
+.avatar-online-dot {
+    position: absolute;
+    right: 2px;
+    bottom: 2px;
+    width: 14px;
+    height: 14px;
+    background: #34C759;
+    border: 2.5px solid var(--chat-pill-bg);
+    border-radius: 50%;
+    z-index: 3;
+}
+
+/* ============================================================
+   >>> АВАТАРКИ: УНИВЕРСАЛЬНАЯ БУКВА-ЗАГЛУШКА <<<
+   ============================================================ */
+
+.avatar-letter {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: linear-gradient(135deg, #007AFF, #5AC8FA);
+    color: #fff;
+    font-weight: 600;
+    font-size: 20px;
+    border-radius: 50%;
+}
+
+.message-avatar .avatar-letter { font-size: 22px; }
+.chat-pill-avatar .avatar-letter { font-size: 19px; }
+.island-avatar .avatar-letter { font-size: 18px; }
+
+/* ============================================================
+   КОНЕЦ БЛОКА АВАТАРОК (список чатов)
+   ============================================================ */
 
 .message-content { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
 
@@ -597,6 +646,10 @@ body {
     box-shadow: 0 2px 8px rgba(0,0,0,0.1);
 }
 
+/* ============================================================
+   >>> АВАТАРКИ: ШАПКА ЧАТА (ПИЛЮЛЯ) <<<
+   ============================================================ */
+
 .chat-pill-avatar {
     width: 48px; height: 48px; border-radius: 50%;
     background: var(--bg-secondary);
@@ -606,6 +659,10 @@ body {
 }
 
 .chat-pill-avatar img { width: 100%; height: 100%; object-fit: cover; }
+
+/* ============================================================
+   КОНЕЦ БЛОКА АВАТАРОК (шапка чата)
+   ============================================================ */
 
 .chat-pill-info { display: flex; flex-direction: column; justify-content: center; overflow: hidden; }
 
@@ -621,7 +678,7 @@ body {
 
 .chat-pill-status.online { color: #34C759; font-weight: 500; }
 
-/* Лента: column-reverse — первый элемент DOM оказывается внизу экрана */
+/* Лента сообщений */
 .chat-messages {
     flex: 1 1 auto;
     min-height: 0;
@@ -629,7 +686,7 @@ body {
     overflow-x: hidden;
     padding: 150px 16px 20px;
     display: flex;
-    flex-direction: column-reverse;
+    flex-direction: column;
     gap: 8px;
     background: var(--bg-primary);
     position: relative;
@@ -638,7 +695,6 @@ body {
 
 .chat-messages::-webkit-scrollbar { width: 0; }
 
-/* Спейсер стоит последним в DOM = визуально сверху */
 .chat-top-spacer {
     height: 40px;
     width: 100%;
@@ -747,10 +803,8 @@ body {
     pointer-events: none;
 }
 
-.photo-time-badge svg { width: 12px; height: 12px; stroke: white; stroke-width: 2.5; }
-
 /* ============================================================
-   ПРЕВЬЮ ВЛОЖЕНИЙ (фиксированный размер, рабочий крестик)
+   ПРЕВЬЮ ВЛОЖЕНИЙ
    ============================================================ */
 
 .attached-photos-container {
@@ -1082,6 +1136,40 @@ body {
 
 .profile-user-info > :first-child { margin-top: 0 !important; }
 
+/* ============================================================
+   >>> АВАТАРКИ: ПРОФИЛЬ (МОЙ И ЧУЖОЙ) <<<
+   Контейнер-div, внутрь пишется <img> или .avatar-letter
+   через renderAvatarInto() в profile.js
+   ============================================================ */
+
+.profile-avatar-wrapper {
+    width: 88px;
+    height: 88px;
+    border-radius: 50%;
+    overflow: hidden;
+    background: var(--bg-secondary);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 38px;
+    margin: 0 auto 12px;
+    cursor: pointer;
+    flex-shrink: 0;
+}
+
+.profile-avatar-wrapper img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    border-radius: 50%;
+    display: block;
+}
+
+.profile-avatar-wrapper .avatar-letter {
+    font-size: 32px;
+}
+
+/* Legacy-классы (оставлены для совместимости) */
 .profile-avatar {
     width: 88px;
     height: 88px;
@@ -1106,6 +1194,10 @@ body {
     font-size: 38px;
     flex-shrink: 0;
 }
+
+/* ============================================================
+   КОНЕЦ БЛОКА АВАТАРОК (профиль)
+   ============================================================ */
 
 .profile-name {
     font-size: 22px;
@@ -1693,6 +1785,10 @@ body {
 
 .island-seller-info { display: flex; align-items: center; padding-left: 5px; flex: 1; min-width: 0; cursor: pointer; }
 
+/* ============================================================
+   >>> АВАТАРКИ: ОСТРОВ ПРОДАВЦА В ОБЪЯВЛЕНИИ <<<
+   ============================================================ */
+
 .island-avatar {
     width: 44px; height: 44px; border-radius: 50%;
     background: var(--border-color); margin-right: 8px;
@@ -1702,11 +1798,20 @@ body {
 
 .island-avatar img { width: 100%; height: 100%; object-fit: cover; }
 
+/* ============================================================
+   КОНЕЦ БЛОКА АВАТАРОК (остров продавца)
+   ============================================================ */
+
 .island-name-block { display: flex; flex-direction: column; justify-content: center; overflow: hidden; }
 
 .island-name {
-    font-size: 16px; font-weight: 700; color: var(--text-primary);
-    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    font-size: 17px;
+    font-weight: 600;
+    color: var(--text-primary);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    line-height: 1.2;
 }
 
 .island-status { font-size: 12px; color: var(--text-secondary); }
@@ -1752,75 +1857,283 @@ body {
 
 .page .main-content::after { display: none; }
 
-/* Аватар-буква вместо эмодзи */
-.avatar-letter {
-    width: 100%;
-    height: 100%;
+/* ============================================================
+   ГАЛОЧКИ СТАТУСА СООБЩЕНИЯ
+   ============================================================ */
+
+.msg-checks {
+    display: inline-flex;
+    align-items: center;
+    margin-left: 4px;
+    vertical-align: middle;
+    line-height: 1;
+}
+
+.msg-checks svg {
+    width: 16px;
+    height: 11px;
+    display: block;
+}
+
+.msg-checks.sent-only svg { fill: #999; }
+.msg-checks.delivered svg { fill: #999; }
+.msg-checks.read svg { fill: #4fc3f7; }
+
+.dark-theme .msg-checks.sent-only svg,
+.dark-theme .msg-checks.delivered svg { fill: rgba(255,255,255,0.5); }
+.dark-theme .msg-checks.read svg { fill: #4fc3f7; }
+
+/* Галочки на фото — такой же размер как у текстовых */
+.photo-time-badge .msg-checks {
+    margin-left: 3px;
+    display: inline-flex;
+    align-items: center;
+}
+
+.photo-time-badge .msg-checks svg {
+    width: 16px;
+    height: 11px;
+    display: block;
+}
+
+.photo-time-badge .msg-checks.sent-only svg { fill: rgba(255,255,255,0.85); }
+.photo-time-badge .msg-checks.delivered svg { fill: rgba(255,255,255,0.85); }
+.photo-time-badge .msg-checks.read svg { fill: #4fc3f7; }
+
+.dark-theme .photo-time-badge .msg-checks.sent-only svg,
+.dark-theme .photo-time-badge .msg-checks.delivered svg { fill: rgba(255,255,255,0.85); }
+.dark-theme .photo-time-badge .msg-checks.read svg { fill: #4fc3f7; }
+
+/* ============================================================
+   КНОПКА ОТПРАВКИ — самолётик строго по центру
+   ============================================================ */
+
+.chat-send-btn {
+    width: 40px;
+    height: 40px;
+    min-width: 40px;
+    border-radius: 50%;
+    border: none;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: background 0.2s, opacity 0.2s, transform 0.1s;
+    background: var(--border-color);
+    color: white;
+    pointer-events: none;
+    opacity: 0.7;
+    padding: 0 !important;
+}
+
+.chat-send-btn.active {
+    background: var(--btn-blue);
+    pointer-events: auto;
+    opacity: 1;
+    box-shadow: 0 2px 8px rgba(0, 122, 255, 0.3);
+}
+
+.chat-send-btn:active { transform: scale(0.92); }
+
+.chat-send-btn svg {
+    width: 20px;
+    height: 20px;
+    fill: white;
+    margin: 0 auto;
+    padding: 0;
+    display: block;
+    transform: none !important;
+}
+
+/* ============================================================
+   БЕЙДЖ НЕПРОЧИТАННЫХ В СПИСКЕ ЧАТОВ — цифра по центру
+   ============================================================ */
+
+.unread-badge {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    min-width: 22px;
+    height: 22px;
+    padding: 0 6px;
+    border-radius: 11px;
+    background: #ff3b30;
+    color: #fff;
+    font-size: 12px;
+    font-weight: 700;
+    line-height: 1 !important;
+    text-align: center;
+    flex-shrink: 0;
+    margin-left: 12px;
+    box-sizing: border-box;
+}
+
+/* ============================================================
+   БЕЙДЖ НА ВКЛАДКЕ «СООБЩЕНИЯ» В НИЖНЕЙ НАВИГАЦИИ
+   ============================================================ */
+
+.nav-icon-wrap {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.nav-badge {
+    position: absolute;
+    top: -6px;
+    right: -8px;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    min-width: 18px;
+    height: 18px;
+    padding: 0 5px;
+    border-radius: 9px;
+    background: #ff3b30;
+    color: #fff;
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 1 !important;
+    text-align: center;
+    box-sizing: border-box;
+    pointer-events: none;
+    z-index: 10;
+}
+
+/* ============================================================
+   КАРТОЧКА ОБЪЯВЛЕНИЯ В ЧАТЕ
+   ============================================================ */
+
+.chat-ad-toggle-wrapper {
+    position: absolute;
+    /* Прижимаем вплотную к низу пилюли профиля */
+    top: calc(var(--header-height) + 16px + 68px);
+    left: 0; right: 0;
+    z-index: 9;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    pointer-events: none;
+}
+
+/* Карточка объявления — вылезает из-под пилюли, без пробела */
+.chat-ad-card {
+    pointer-events: auto;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    background: var(--bg-primary);
+    /* Скругление только снизу — сверху примыкает к пилюле */
+    border-radius: 0 0 24px 24px;
+    padding: 14px 20px 14px 14px;
+    box-shadow: 0 8px 20px rgba(0,0,0,0.12);
+    cursor: pointer;
+    /* Ширина = ширина пилюли минус её скругления по бокам */
+    width: fit-content;
+    max-width: calc(90% - 60px);
+    transition: transform 0.2s;
+    animation: adCardSlideDown 0.25s ease;
+    position: relative;
+    z-index: 1;
+}
+
+@keyframes adCardSlideDown {
+    from { opacity: 0; transform: translateY(-12px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+.chat-ad-card:active { transform: scale(0.98); }
+
+.chat-ad-card-img {
+    width: 64px;
+    height: 64px;
+    border-radius: 12px;
+    object-fit: cover;
+    flex-shrink: 0;
+    background: var(--bg-secondary);
+}
+
+.chat-ad-card-info {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    gap: 4px;
+}
+
+.chat-ad-card-title {
+    font-size: 17px;
+    font-weight: 600;
+    color: var(--text-primary);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.chat-ad-card-price {
+    font-size: 16px;
+    color: var(--price-color);
+    font-weight: 500;
+}
+
+/* Серая кнопка-стрелка — торчит из-под пилюли (или из-под карточки) */
+.chat-ad-toggle-btn {
+    pointer-events: auto;
+    width: 44px;
+    height: 24px;
+    border-radius: 0 0 14px 14px;
+    background: var(--bg-secondary);
+    border: none;
+    cursor: pointer;
     display: flex;
     align-items: center;
     justify-content: center;
-    background: linear-gradient(135deg, #007AFF, #5AC8FA);
-    color: #fff;
-    font-weight: 600;
-    font-size: 20px;
-    border-radius: 50%;
-}
-
-.message-avatar .avatar-letter { font-size: 22px; }
-
-/* Зелёная точка «в сети» в списке чатов */
-.message-avatar-wrap {
+    box-shadow: 0 4px 8px rgba(0,0,0,0.08);
+    padding: 0;
     position: relative;
-    flex-shrink: 0;
-    margin-right: 14px;
+    z-index: 0;
+    /* Отрицательный отступ чтобы кнопка "торчала" из-под карточки/пилюли */
+    margin-top: -2px;
 }
 
-.message-avatar-wrap .message-avatar { margin-right: 0; }
-
-.avatar-online-dot {
-    position: absolute;
-    right: 2px;
-    bottom: 2px;
-    width: 14px;
-    height: 14px;
-    background: #34C759;
-    border: 2.5px solid var(--chat-pill-bg);
-    border-radius: 50%;
-    z-index: 3;
+.chat-ad-toggle-btn svg {
+    stroke: var(--text-primary);
+    stroke-width: 2.5;
+    fill: none;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    transition: transform 0.3s;
+    /* Стрелка по центру серой штуки */
+    display: block;
+    margin-top: 2px;
 }
 
-.avatar-letter {
-    width: 100%;
-    height: 100%;
-    display: flex;
-    align-items: center;
+.chat-ad-toggle-btn.expanded svg {
+    transform: rotate(180deg);
+    margin-top: -2px;
+}
+
+/* ============================================================
+   ОСТРОВ ПРОДАВЦА — имя по центру, без подстрочника
+   ============================================================ */
+
+.island-status {
+    display: none !important;
+}
+
+.island-name-block {
     justify-content: center;
-    background: linear-gradient(135deg, #007AFF, #5AC8FA);
-    color: #fff;
-    font-weight: 600;
-    font-size: 20px;
-    border-radius: 50%;
 }
 
-.message-avatar .avatar-letter { font-size: 22px; }
-.chat-pill-avatar .avatar-letter { font-size: 19px; }
+/* ============================================================
+   ТЁМНАЯ ТЕМА — градиент шапки: фиолетовый, красный, чёрный, фон, оранжевый
+   ============================================================ */
 
-.message-avatar-wrap {
-    position: relative;
-    flex-shrink: 0;
-    margin-right: 14px;
-}
-
-.message-avatar-wrap .message-avatar { margin-right: 0; }
-
-.avatar-online-dot {
-    position: absolute;
-    right: 2px;
-    bottom: 2px;
-    width: 14px;
-    height: 14px;
-    background: #34C759;
-    border: 2.5px solid var(--chat-pill-bg);
-    border-radius: 50%;
-    z-index: 3;
+.dark-theme .app-header {
+    background: linear-gradient(90deg,
+        #8A2BE2 0%, #FF3B30 25%, #000000 45%,
+        #1a1a1a 65%, #FF9F0A 100%);
+    background-size: 400% 100%;
+    animation: gradientFlow 15s ease infinite;
 }

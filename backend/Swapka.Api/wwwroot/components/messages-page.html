@@ -23,7 +23,22 @@
         </div>
     </div>
 
-    <!-- Лента сообщений (flex column-reverse: новое внизу) -->
+	<!-- Карточка объявления + кнопка-стрелка под пилюлей -->
+	<div class="chat-ad-toggle-wrapper" id="chatAdToggleWrapper" style="display:none;">
+	    <div class="chat-ad-card" id="chatAdCard" style="display:none;" onclick="openAdFromChat()">
+	        <img class="chat-ad-card-img" id="chatAdCardImg" src="" alt="">
+	        <div class="chat-ad-card-info">
+	            <div class="chat-ad-card-title" id="chatAdCardTitle"></div>
+	            <div class="chat-ad-card-price" id="chatAdCardPrice"></div>
+	        </div>
+	    </div>
+
+    <button class="chat-ad-toggle-btn" id="chatAdToggleBtn" type="button" onclick="toggleChatAdCard()">
+        <svg viewBox="0 0 24 24" width="16" height="16"><polyline points="6 9 12 15 18 9"/></svg>
+    </button>
+</div>
+
+    <!-- Лента сообщений -->
     <div class="chat-messages" id="chatMessages">
         <div class="chat-message-overlay" id="msgOverlay" onclick="closeMessageActions()"></div>
         <div class="message-action-widget" id="msgActionWidget">

@@ -1,6 +1,5 @@
 // js/core.js
 // Базовый слой: Telegram SDK, идентификация, состояние, хранилище, утилиты.
-// Загружается ПЕРВЫМ.
 
 // ============================================================
 // TELEGRAM SDK
@@ -8,18 +7,87 @@
 
 const tg = window.Telegram?.WebApp || {
     initDataUnsafe: {},
+    initData: '',
+    version: '6.0',
+    platform: 'unknown',
     ready: () => {},
     expand: () => {},
-    BackButton: { show() {}, hide() {}, onClick() {} },
+    close: () => {},
+    requestFullscreen: undefined,
+    exitFullscreen: undefined,
+    isFullscreen: false,
+    disableVerticalSwipes: undefined,
+    enableVerticalSwipes: undefined,
+    isVersionAtLeast: () => false,
+    onEvent: () => {},
+    offEvent: () => {},
+    BackButton: { show() {}, hide() {}, onClick() {}, offClick() {} },
     HapticFeedback: null,
     setHeaderColor: () => {},
     setBackgroundColor: () => {},
     setBottomBarColor: () => {},
     themeParams: {},
-    colorScheme: 'light'
+    colorScheme: 'light',
+    sendData: function() {}
 };
 
-try { tg.ready(); tg.expand(); } catch (e) {}
+// ============================================================
+// ПОЛНЫЙ ЭКРАН (только если поддерживается)
+// ============================================================
+
+let _fsRequested = false;
+
+function forceFullscreen() {
+    if (_fsRequested) return;
+
+    try { tg.ready(); } catch (e) {}
+    try { tg.expand(); } catch (e) {}
+
+    // requestFullscreen только для Bot API 8.0+
+    try {
+        if (tg.isVersionAtLeast && tg.isVersionAtLeast('8.0')) {
+            if (typeof tg.requestFullscreen === 'function' && tg.isFullscreen !== true) {
+                tg.requestFullscreen();
+                _fsRequested = true;
+            }
+        }
+    } catch (e) {}
+
+    // disableVerticalSwipes только для 7.0+
+    try {
+        if (tg.isVersionAtLeast && tg.isVersionAtLeast('7.0')) {
+            if (typeof tg.disableVerticalSwipes === 'function') {
+                tg.disableVerticalSwipes();
+            }
+        }
+    } catch (e) {}
+}
+
+forceFullscreen();
+
+if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', forceFullscreen);
+}
+
+document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) {
+        _fsRequested = false;
+        forceFullscreen();
+    }
+});
+
+try {
+    if (tg.onEvent && tg.isVersionAtLeast && tg.isVersionAtLeast('8.0')) {
+        tg.onEvent('fullscreenChanged', () => {
+            try {
+                if (tg.isFullscreen === false) {
+                    _fsRequested = false;
+                    setTimeout(forceFullscreen, 120);
+                }
+            } catch (e) {}
+        });
+    }
+} catch (e) {}
 
 // ============================================================
 // ИДЕНТИФИКАЦИЯ
@@ -34,7 +102,6 @@ function safeSet(key, value) {
 }
 
 function getOrCreateGuestId() {
-    // 1. ID из ссылки ?guest=123456789 — переживает очистку кэша
     try {
         const fromUrl = new URLSearchParams(window.location.search).get('guest');
         if (fromUrl && /^\d+$/.test(fromUrl)) {
@@ -43,10 +110,8 @@ function getOrCreateGuestId() {
         }
     } catch (e) {}
 
-    // 2. сохранённый ID
     let id = safeGet('swapka_guest_id');
 
-    // 3. генерируем один раз
     if (!id || !/^\d+$/.test(id)) {
         id = String(Date.now()).slice(-9);
         safeSet('swapka_guest_id', id);
@@ -63,13 +128,14 @@ function resolveCurrentUser() {
             .filter(Boolean).join(' ').trim();
 
         const localAvatar = safeGet('swapka_avatar_' + tgUser.id);
+        const tgPhoto = tgUser.photo_url || '';
 
         return {
             id: tgUser.id,
             firstName: fullName || tgUser.username || `User ${tgUser.id}`,
             lastName: tgUser.last_name || '',
             username: tgUser.username || '',
-            photoUrl: localAvatar || tgUser.photo_url || '',
+            photoUrl: localAvatar || tgPhoto,
             isGuest: false
         };
     }
@@ -92,7 +158,7 @@ var currentUser = resolveCurrentUser();
 var isAdmin = false;
 
 // ============================================================
-// ГЛОБАЛЬНОЕ СОСТОЯНИЕ (объявляется только здесь)
+// ГЛОБАЛЬНОЕ СОСТОЯНИЕ
 // ============================================================
 
 var adsCache = [];
@@ -102,7 +168,7 @@ var currentCarouselIndex = 0;
 var selectedMessageId = null;
 var longPressTimer = null;
 
-// navStack объявлен в navigation.js — здесь не дублируем
+// navStack объявлен в navigation.js
 
 // ============================================================
 // ХРАНИЛИЩЕ: ИЗБРАННОЕ
@@ -123,8 +189,7 @@ function saveFavorites(list) {
 }
 
 // ============================================================
-// ХРАНИЛИЩЕ: ЛОКАЛЬНЫЕ ЧАТЫ (legacy, сервер теперь главный)
-// Оставлено для совместимости со старыми вызовами.
+// ХРАНИЛИЩЕ: ЛОКАЛЬНЫЕ ЧАТЫ (legacy)
 // ============================================================
 
 function loadChats() {
@@ -186,7 +251,6 @@ function showToast(message) {
     }, 2200);
 }
 
-// Сжатие изображения в base64 JPEG
 function compressImage(file, callback, maxSize = 1280, quality = 0.8) {
     if (!file) return;
 
@@ -252,21 +316,110 @@ function debounce(fn, delay = 250) {
 }
 
 // ============================================================
-// ПРОКСИ АВАТАРОК
-// Если photo — это URL от Telegram CDN, пропускаем через сервер.
-// Сервер скачает картинку и отдаст как binary, обходя CORS/таймауты.
+// АВАТАРКИ
 // ============================================================
 
+var avatarCache = {};
+
 function getAvatarSrc(photo) {
-    if (!photo) return null;
-    // Уже base64 — возвращаем как есть
-    if (photo.startsWith('data:')) return photo;
-    // URL от Telegram — проксируем
-    if (photo.includes('telesco.pe') || photo.includes('telegram.org') || photo.includes('t.me')) {
-        return `/api/users/avatar?url=${encodeURIComponent(photo)}`;
+    if (!photo || typeof photo !== 'string') return null;
+
+    const p = photo.trim();
+    if (!p) return null;
+
+    if (p.startsWith('data:')) return p;
+
+    if (p.includes('telesco.pe') || p.includes('telegram.org') || p.includes('t.me')) {
+        return `/api/users/avatar?url=${encodeURIComponent(p)}`;
     }
-    // Любой другой URL — возвращаем как есть
-    return photo;
+
+    if (p.startsWith('http://') || p.startsWith('https://') || p.startsWith('/')) {
+        return p;
+    }
+
+    return null;
+}
+
+function avatarLetterHtml(name) {
+    const letter = (name || '?').trim().charAt(0).toUpperCase() || '?';
+    return `<div class="avatar-letter">${escapeHtml(letter)}</div>`;
+}
+
+function renderAvatar(el, name, photo, cacheKey) {
+    if (!el) return;
+
+    const key = cacheKey ? String(cacheKey) : null;
+    let src = getAvatarSrc(photo);
+
+    if (!src && key && avatarCache[key]) {
+        src = avatarCache[key];
+    }
+
+    if (!src) {
+        el.innerHTML = avatarLetterHtml(name);
+        return;
+    }
+
+    const existing = el.querySelector('img');
+    if (existing && existing.getAttribute('src') === src && existing.complete && existing.naturalWidth > 0) {
+        return;
+    }
+
+    const img = new Image();
+    img.alt = '';
+    img.src = src;
+
+    img.onload = () => {
+        el.innerHTML = '';
+        el.appendChild(img);
+        if (key) avatarCache[key] = src;
+    };
+
+    img.onerror = () => {
+        if (key && avatarCache[key] && avatarCache[key] !== src) {
+            const fallback = new Image();
+            fallback.src = avatarCache[key];
+            fallback.onload = () => {
+                el.innerHTML = '';
+                el.appendChild(fallback);
+            };
+            fallback.onerror = () => { el.innerHTML = avatarLetterHtml(name); };
+            return;
+        }
+        el.innerHTML = avatarLetterHtml(name);
+    };
+
+    if (!existing) {
+        el.innerHTML = avatarLetterHtml(name);
+    }
+}
+
+// ============================================================
+// АВТОПРИВЯЗКА К TELEGRAM-БОТУ
+// ============================================================
+
+function linkTelegramBot() {
+    if (!currentUser || !currentUser.id || currentUser.isGuest) return;
+    if (!tg.initDataUnsafe?.user) return;
+
+    const linkedKey = 'swapka_tg_linked_' + currentUser.id;
+    if (safeGet(linkedKey) === '1') return;
+
+    fetch('/api/users/link-telegram-direct', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+            userId: currentUser.id,
+            initData: tg.initData || ''
+        })
+    })
+    .then(r => {
+        if (r.ok) {
+            safeSet(linkedKey, '1');
+            console.log('[Swapka] Bot linked via API');
+        }
+    })
+    .catch(e => console.warn('Bot link failed:', e));
 }
 
 // ============================================================
@@ -277,6 +430,9 @@ Object.assign(window, {
     tg,
     currentUser,
     isAdmin,
+    forceFullscreen,
+    safeGet,
+    safeSet,
     getOrCreateGuestId,
     resolveCurrentUser,
     loadFavorites,
@@ -291,5 +447,9 @@ Object.assign(window, {
     formatPrice,
     formatDateShort,
     debounce,
-    getAvatarSrc
+    getAvatarSrc,
+    renderAvatar,
+    avatarCache,
+    avatarLetterHtml,
+    linkTelegramBot
 });

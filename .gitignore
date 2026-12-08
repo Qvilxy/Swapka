@@ -45,3 +45,17 @@ desktop.ini
 # Логи
 *.log
 logs/
+
+# Туннель (URL и логи)
+tunnel_log.txt
+tunnel_url.txt
+ngrok_log.txt
+
+# Python (бот)
+__pycache__/
+*.pyc
+venv/
+.venv/
+
+# Node (если используется)
+node_modules/

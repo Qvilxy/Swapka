@@ -214,6 +214,12 @@ function showBottomNav() {
 // ============================================================
 
 function openCreateModal(editAd = null) {
+    // Защита: редактировать можно только своё объявление
+    if (editAd && String(editAd.userId) !== String(currentUser.id)) {
+        showToast('Нельзя редактировать чужое объявление');
+        return;
+    }
+
     editingAdId = editAd ? editAd.id : null;
     initCategorySelects();
 
@@ -364,10 +370,18 @@ async function createAd() {
         return;
     }
 
+    // Защита: при редактировании проверяем владельца
+    if (editingAdId) {
+        const original = adsCache.find(a => String(a.id) === String(editingAdId));
+        if (original && String(original.userId) !== String(currentUser.id)) {
+            showToast('Нельзя редактировать чужое объявление');
+            return;
+        }
+    }
+
     const btn = document.getElementById('submitAdBtn');
     if (btn) { btn.disabled = true; btn.textContent = 'Сохранение...'; }
 
-    // !!! ИСПРАВЛЕНО: добавлены userId, userName, userUsername, userPhoto !!!
     const payload = {
         title,
         price,
@@ -429,6 +443,7 @@ async function createAd() {
 
 function renderDetailModalContent(ad) {
     const photos = normalizePhotos(ad.photos);
+    const isOwner = String(ad.userId) === String(currentUser.id);
 
     const t = document.getElementById('detailTitle'); if (t) t.textContent = ad.title || '';
 
@@ -451,20 +466,33 @@ function renderDetailModalContent(ad) {
     const sn = document.getElementById('detailSellerName');
     if (sn) sn.textContent = ad.userName || 'Продавец';
 
-    // !!! ИСПРАВЛЕНО: рендер аватара с fallback на букву !!!
-    const avatarEl = document.getElementById('detailSellerAvatar');
-    if (avatarEl) {
-        if (ad.userPhoto) {
-            avatarEl.innerHTML = `<img src="${ad.userPhoto}" style="width:44px;height:44px;border-radius:50%;object-fit:cover;">`;
-        } else {
-            const letter = (ad.userName || '?').charAt(0).toUpperCase();
-            avatarEl.innerHTML = `<div class="avatar-letter" style="width:44px;height:44px;font-size:18px;">${escapeHtml(letter)}</div>`;
-        }
+    // Шестерёнка редактирования — только для своих объявлений
+    const settingsContainer = document.querySelector('.detail-settings-container');
+    if (settingsContainer) {
+        settingsContainer.style.display = isOwner ? 'block' : 'none';
     }
 
-    const settings = document.getElementById('detailSettingsContainer');
-    if (settings) {
-        settings.style.display = String(ad.userId) === String(currentUser.id) ? 'block' : 'none';
+    // Кнопка "Написать" — скрываем для своих объявлений
+    const writeBtn = document.querySelector('.island-write-btn');
+    if (writeBtn) {
+        writeBtn.style.display = isOwner ? 'none' : 'block';
+    }
+
+    // Аватар продавца через прокси
+    const avatarEl = document.getElementById('detailSellerAvatar');
+    if (avatarEl) {
+        renderAvatar(avatarEl, ad.userName, ad.userPhoto);
+
+        if (ad.userId) {
+            fetch(`/api/users/${ad.userId}`)
+                .then(r => r.ok ? r.json() : null)
+                .then(u => {
+                    if (u && u.photo) {
+                        renderAvatar(avatarEl, u.name || ad.userName, u.photo);
+                    }
+                })
+                .catch(() => {});
+        }
     }
 
     closeSettingsMenu();
@@ -559,6 +587,11 @@ function shareAd() {
 // ============================================================
 
 function toggleSettingsMenu() {
+    const ad = window.currentAdData;
+    if (ad && String(ad.userId) !== String(currentUser.id)) {
+        showToast('Это чужое объявление');
+        return;
+    }
     const btn = document.getElementById('settingsGearBtn');
     if (btn) btn.classList.toggle('active');
 }
@@ -569,13 +602,17 @@ function closeSettingsMenu() {
 }
 
 // ============================================================
-// EDIT / DELETE
+// EDIT / DELETE (только свои объявления)
 // ============================================================
 
 function editCurrentAd() {
     const ad = window.currentAdData;
     if (!ad) {
         showToast('Ошибка: данные не найдены');
+        return;
+    }
+    if (String(ad.userId) !== String(currentUser.id)) {
+        showToast('Нельзя редактировать чужое объявление');
         return;
     }
     closeSettingsMenu();
@@ -585,6 +622,10 @@ function editCurrentAd() {
 async function deleteCurrentAdFromDetail() {
     const ad = window.currentAdData;
     if (!ad) return;
+    if (String(ad.userId) !== String(currentUser.id)) {
+        showToast('Нельзя удалить чужое объявление');
+        return;
+    }
     if (!confirm('Удалить это объявление?')) return;
 
     try {
@@ -599,7 +640,7 @@ async function deleteCurrentAdFromDetail() {
 }
 
 // ============================================================
-// CONTACT SELLER — ТЕПЕРЬ ЧЕРЕЗ СЕРВЕР (SignalR)
+// CONTACT SELLER — ЧЕРЕЗ СЕРВЕР (SignalR)
 // ============================================================
 
 async function contactSeller() {
@@ -687,5 +728,6 @@ Object.assign(window, {
     toggleSettingsMenu, closeSettingsMenu,
     editCurrentAd, deleteCurrentAdFromDetail,
     contactSeller,
-    updateSubcategories, initCategorySelects
+    updateSubcategories, initCategorySelects,
+    normalizePhotos, formatPriceText
 });

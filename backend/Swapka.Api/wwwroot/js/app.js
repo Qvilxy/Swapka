@@ -156,6 +156,139 @@ function initDetailSwipeToClose() {
 }
 
 // ============================================================
+// DEEP LINK — ?chat=, ?ad=, ?screen=, start_param
+// ============================================================
+
+async function handleDeepLink() {
+    const params = new URLSearchParams(window.location.search);
+
+    // Telegram передаёт startapp через initDataUnsafe.start_param
+    let startParam = null;
+    try {
+        startParam = tg.initDataUnsafe?.start_param || null;
+    } catch (e) {}
+
+    let chatId = params.get('chat');
+    let profileId = null;
+    let adIdFromParam = null;
+
+    if (startParam) {
+        if (startParam.startsWith('chat_')) {
+            chatId = startParam.replace('chat_', '');
+        } else if (startParam.startsWith('profile_')) {
+            profileId = startParam.replace('profile_', '');
+        } else if (startParam.startsWith('ad_')) {
+            adIdFromParam = startParam.replace('ad_', '');
+        } else if (/^\d+$/.test(startParam)) {
+            chatId = startParam;
+        }
+    }
+
+    // ---------- Открыть чат ----------
+    if (chatId && Number.isFinite(parseInt(chatId))) {
+        try {
+            const res = await fetch(`/api/chats/${chatId}/meta`);
+            if (!res.ok) return;
+            const meta = await res.json();
+
+            const otherId = Number(meta.buyerId) === Number(currentUser.id)
+                ? meta.sellerId : meta.buyerId;
+
+            const peerRes = await fetch(`/api/users/${otherId}`);
+            const peer = peerRes.ok ? await peerRes.json() : {};
+
+            await openChatFromServer(
+                { id: meta.id, otherUserId: otherId },
+                {
+                    id: otherId,
+                    name: peer.name || 'Пользователь',
+                    username: peer.username || '',
+                    photo: peer.photo || '',
+                    lastSeen: peer.lastSeen,
+                    isOnline: peer.isOnline || false
+                }
+            );
+        } catch (e) {
+            console.warn('Deep link chat failed:', e);
+        }
+        return;
+    }
+
+    // ---------- Профиль из start_param ----------
+    if (profileId) {
+        try {
+            const res = await fetch(`/api/users/${profileId}`);
+            if (res.ok) {
+                const u = await res.json();
+                navigateTo('otherProfile', {
+                    userId: u.id,
+                    userName: u.name,
+                    userUsername: u.username,
+                    userPhoto: u.photo
+                });
+            }
+        } catch (e) {
+            console.warn('Deep link profile (start_param) failed:', e);
+        }
+        return;
+    }
+
+    // ---------- Объявление из start_param ----------
+    if (adIdFromParam) {
+        try {
+            const ads = await refreshAdsCache();
+            const ad = ads.find(a => String(a.id) === String(adIdFromParam));
+            if (ad) {
+                window.currentAdData = ad;
+                renderDetailModalContent(ad);
+                navigateTo('detail');
+            }
+        } catch (e) {
+            console.warn('Deep link ad (start_param) failed:', e);
+        }
+        return;
+    }
+
+    // ---------- Открыть чужой профиль через ?screen= ----------
+    const screen = params.get('screen');
+    if (screen === 'otherProfile') {
+        const userId = params.get('userId');
+        if (userId) {
+            try {
+                const res = await fetch(`/api/users/${userId}`);
+                if (!res.ok) return;
+                const u = await res.json();
+                navigateTo('otherProfile', {
+                    userId: u.id,
+                    userName: u.name,
+                    userUsername: u.username,
+                    userPhoto: u.photo
+                });
+            } catch (e) {
+                console.warn('Deep link profile failed:', e);
+            }
+        }
+        return;
+    }
+
+    // ---------- Открыть объявление через ?ad= ----------
+    const adId = params.get('ad');
+    if (adId) {
+        try {
+            const ads = await refreshAdsCache();
+            const ad = ads.find(a => String(a.id) === String(adId));
+            if (ad) {
+                window.currentAdData = ad;
+                renderDetailModalContent(ad);
+                navigateTo('detail');
+            }
+        } catch (e) {
+            console.warn('Deep link ad failed:', e);
+        }
+    }
+}
+
+// ============================================================
 // EVENT BINDINGS
 // ============================================================
 
@@ -215,6 +348,9 @@ function bindEvents() {
 
 async function initApp() {
     try {
+        // Полный экран ещё раз перед загрузкой
+        try { forceFullscreen(); } catch (e) {}
+
         await Promise.all([
             loadComponent('#app-header-container', 'components/header.html'),
             loadComponent('#nav-container', 'components/nav-bar.html')
@@ -258,7 +394,22 @@ async function initApp() {
         bindEvents();
         wrapRenderFunctions();
 
+        // Автопривязка к боту (через API, НЕ sendData)
+        setTimeout(() => {
+            try { linkTelegramBot(); } catch (e) { console.warn('Bot link error:', e); }
+        }, 2000);
+
+        // Deep links
+        setTimeout(() => {
+            try { handleDeepLink(); } catch (e) { console.warn('Deep link error:', e); }
+        }, 600);
+
+        // Финальный fullscreen после полной загрузки
+        try { forceFullscreen(); } catch (e) {}
+
         console.log('[Swapka] Инициализация завершена. Пользователь:', currentUser);
+        console.log('[Swapka] TG version:', tg.version, '| platform:', tg.platform,
+                    '| fullscreen supported:', typeof tg.requestFullscreen === 'function');
 
     } catch (error) {
         console.error('[Swapka] Init error:', error);
@@ -350,5 +501,6 @@ Object.assign(window, {
     toggleNavBar,
     setCenteredEmpty,
     updateAllEmptyStates,
-    initSwipeDownToClose
+    initSwipeDownToClose,
+    handleDeepLink
 });

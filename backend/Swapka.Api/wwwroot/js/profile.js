@@ -1,8 +1,11 @@
 // js/profile.js
-// Профиль, тема, аватар, отзывы, чужой профиль.
+// Профиль, тема, аватар (только из Telegram), отзывы, чужой профиль.
 
 let reviewRating = 0;
 let currentProfileUserId = null;
+
+// Кэш аватара в памяти — чтобы не пропадал при навигации
+let cachedAvatarPhoto = null;
 
 // ============================================================
 // ТЕМА
@@ -35,7 +38,7 @@ function toggleTheme() {
 }
 
 function updateMoonIcon(isDark) {
-    const btn = document.getElementById('moonBtn');
+    const btn = document.getElementById('themeToggleBtn') || document.getElementById('moonBtn');
     if (!btn) return;
 
     btn.innerHTML = isDark
@@ -56,13 +59,8 @@ function updateMoonIcon(isDark) {
 }
 
 // ============================================================
-// АВАТАР
+// LOCAL STORAGE HELPERS
 // ============================================================
-
-function restoreMyAvatar() {
-    const saved = safeGetLocal('swapka_avatar_' + currentUser.id);
-    if (saved) currentUser.photoUrl = saved;
-}
 
 function safeGetLocal(key) {
     try { return localStorage.getItem(key); } catch (e) { return null; }
@@ -72,63 +70,11 @@ function safeSetLocal(key, value) {
     try { localStorage.setItem(key, value); } catch (e) {}
 }
 
-function pickMyAvatar() {
-    let input = document.getElementById('avatarInput');
-
-    if (!input) {
-        input = document.createElement('input');
-        input.type = 'file';
-        input.id = 'avatarInput';
-        input.accept = 'image/*';
-        input.style.display = 'none';
-        input.onchange = (e) => {
-            const file = e.target.files[0];
-            if (file) uploadMyAvatar(file);
-            e.target.value = '';
-        };
-        document.body.appendChild(input);
-    }
-
-    input.click();
-}
-
-async function uploadMyAvatar(file) {
-    compressImage(file, async (dataUrl) => {
-        try {
-            const res = await fetch('/api/users', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                    id: currentUser.id,
-                    name: currentUser.firstName,
-                    username: currentUser.username || null,
-                    photoData: dataUrl
-                })
-            });
-
-            if (!res.ok) throw new Error('HTTP ' + res.status);
-
-            currentUser.photoUrl = dataUrl;
-            safeSetLocal('swapka_avatar_' + currentUser.id, dataUrl);
-
-            setupProfile();
-            if (typeof registerPresence === 'function') registerPresence();
-            showToast('Аватар обновлён');
-
-        } catch (e) {
-            console.error('uploadMyAvatar:', e);
-            showToast('Не удалось загрузить аватар');
-        }
-    }, 512, 0.85);
-}
-
 // ============================================================
 // МОЙ ПРОФИЛЬ
 // ============================================================
 
 function setupProfile() {
-    restoreMyAvatar();
-
     const nameEl = document.getElementById('myProfileName');
     if (nameEl) nameEl.textContent = currentUser.firstName || 'Пользователь';
 
@@ -145,38 +91,73 @@ function setupProfile() {
         }
     }
 
-    renderAvatarInto('myProfileAvatar', currentUser.firstName, currentUser.photoUrl, true);
+    const idHint = document.getElementById('myProfileIdHint');
+    if (idHint) {
+        idHint.textContent = `ID: ${currentUser.id}`;
+        idHint.style.display = 'block';
+    }
+
+    // Приоритет: постоянный кэш → сохранённое в currentUser
+    const photoToShow = avatarCache[String(currentUser.id)] || currentUser.photoUrl;
+    renderAvatarInto('myProfileAvatar', currentUser.firstName, photoToShow, false);
     updateProfileStars(currentUser.id, 'myProfileStars');
 
-    const moonBtn = document.getElementById('moonBtn');
+    const moonBtn = document.getElementById('themeToggleBtn') || document.getElementById('moonBtn');
     if (moonBtn && !moonBtn.__bound) {
         moonBtn.onclick = toggleTheme;
         moonBtn.__bound = true;
     }
     updateMoonIcon(document.body.classList.contains('dark-theme'));
+
+    refreshMyAvatarFromServer();
 }
 
-// !!! ИСПРАВЛЕНО: использует getAvatarSrc для проксирования Telegram URL !!!
+async function refreshMyAvatarFromServer() {
+    if (!currentUser || !currentUser.id) return;
+
+    const key = String(currentUser.id);
+
+    try {
+        const res = await fetch(`/api/users/${currentUser.id}`);
+        if (!res.ok) return;
+
+        const u = await res.json();
+        if (!u.photo) return;
+
+        const newSrc = getAvatarSrc(u.photo);
+        if (!newSrc) return;
+
+        // Проверяем, что картинка реально грузится, прежде чем менять
+        const probe = new Image();
+        probe.onload = () => {
+            avatarCache[key] = newSrc;
+            currentUser.photoUrl = u.photo;
+
+            const el = document.getElementById('myProfileAvatar');
+            if (el) renderAvatar(el, currentUser.firstName, u.photo, key);
+        };
+        probe.onerror = () => {
+            // Битая ссылка с сервера — НЕ трогаем то, что уже работает
+            console.warn('[Avatar] server photo failed to load, keeping cached');
+        };
+        probe.src = newSrc;
+
+    } catch (e) {}
+}
+
 function renderAvatarInto(elementId, name, photo, clickable) {
     const el = document.getElementById(elementId);
     if (!el) return;
 
-    const src = getAvatarSrc(photo);
+    // Определяем cacheKey по ID элемента
+    let cacheKey = null;
+    if (elementId === 'myProfileAvatar') cacheKey = String(currentUser.id);
+    else if (elementId === 'otherProfileAvatar') cacheKey = String(currentProfileUserId || '');
 
-    if (src) {
-        el.innerHTML = `<img src="${src}" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:50%;">`;
-        const img = el.querySelector('img');
-        img.onerror = () => {
-            el.innerHTML = `<div class="avatar-letter">${escapeHtml((name || '?').charAt(0).toUpperCase())}</div>`;
-        };
-    } else {
-        el.innerHTML = `<div class="avatar-letter">${escapeHtml((name || '?').charAt(0).toUpperCase())}</div>`;
-    }
+    renderAvatar(el, name, photo, cacheKey);
 
-    if (clickable) {
-        el.style.cursor = 'pointer';
-        el.onclick = pickMyAvatar;
-    }
+    el.style.cursor = 'default';
+    el.onclick = null;
 }
 
 // ============================================================
@@ -268,7 +249,7 @@ function pluralReviews(n) {
 }
 
 // ============================================================
-// ЧУЖОЙ ПРОФИЛЬ
+// ЧУЖОЙ ПРОФИЛЬ (без стрелки назад и без юзернейма)
 // ============================================================
 
 async function renderOtherProfile(data) {
@@ -279,29 +260,14 @@ async function renderOtherProfile(data) {
     const nameEl = document.getElementById('otherProfileName');
     if (nameEl) nameEl.textContent = data.userName || 'Пользователь';
 
-    const usernameEl = document.getElementById('otherProfileUsername');
-    if (usernameEl) {
-        if (data.userUsername) {
-            usernameEl.textContent = '@' + data.userUsername;
-            usernameEl.style.display = 'block';
-        } else {
-            usernameEl.style.display = 'none';
-        }
-    }
-
     renderAvatarInto('otherProfileAvatar', data.userName, data.userPhoto, false);
     updateProfileStars(data.userId, 'otherProfileStars');
 
-    // подтягиваем актуальные данные с сервера
     try {
         const res = await fetch(`/api/users/${data.userId}`);
         if (res.ok) {
             const u = await res.json();
             if (nameEl && u.name) nameEl.textContent = u.name;
-            if (usernameEl && u.username) {
-                usernameEl.textContent = '@' + u.username;
-                usernameEl.style.display = 'block';
-            }
             renderAvatarInto('otherProfileAvatar', u.name || data.userName, u.photo || data.userPhoto, false);
         }
     } catch (e) {}
@@ -335,6 +301,10 @@ function openOtherProfileFromDetail() {
         userUsername: ad.userUsername,
         userPhoto: ad.userPhoto
     });
+}
+
+function writeToUserFromProfile() {
+    showToast('Написать можно через объявление пользователя');
 }
 
 // ============================================================
@@ -618,9 +588,7 @@ Object.assign(window, {
     applyTheme,
     toggleTheme,
     setupProfile,
-    restoreMyAvatar,
-    pickMyAvatar,
-    uploadMyAvatar,
+    refreshMyAvatarFromServer,
     renderAvatarInto,
     starsMarkup,
     updateProfileStars,
@@ -628,6 +596,7 @@ Object.assign(window, {
     renderOtherProfile,
     renderOtherProfileAds,
     openOtherProfileFromDetail,
+    writeToUserFromProfile,
     openReviewsModal,
     closeReviewsModal,
     renderReviewsList,

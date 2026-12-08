@@ -17,6 +17,9 @@ namespace Swapka.Api.Models
         // base64 загруженного аватара — приоритетнее внешнего URL
         public string? PhotoData { get; set; }
 
+        // Telegram chat_id для push-уведомлений через бота
+        public long? TelegramChatId { get; set; }
+
         public DateTime LastSeen { get; set; } = DateTime.UtcNow;
         public bool IsOnline { get; set; } = false;
     }
