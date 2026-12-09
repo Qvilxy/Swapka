@@ -138,6 +138,22 @@ async function renderAds(filter = '') {
         filtered = ads.filter(a => (a.title || '').toLowerCase().includes(q));
     }
 
+    // Применяем фильтры категории и города если они заданы
+    const selCat = window.selectedCategory || '';
+    const selSub = window.selectedSubcategory || '';
+    const selCity = window.selectedCity || '';
+
+    if (selCat) {
+        if (selSub) {
+            filtered = filtered.filter(a => (a.category || '') === `${selCat} / ${selSub}`);
+        } else {
+            filtered = filtered.filter(a => (a.category || '').startsWith(selCat));
+        }
+    }
+    if (selCity) {
+        filtered = filtered.filter(a => (a.city || '').toLowerCase() === selCity.toLowerCase());
+    }
+
     filtered.forEach(ad => grid.appendChild(createAdCard(ad)));
 
     renderMyAds();
@@ -214,7 +230,6 @@ function showBottomNav() {
 // ============================================================
 
 function openCreateModal(editAd = null) {
-    // Защита: редактировать можно только своё объявление
     if (editAd && String(editAd.userId) !== String(currentUser.id)) {
         showToast('Нельзя редактировать чужое объявление');
         return;
@@ -370,7 +385,6 @@ async function createAd() {
         return;
     }
 
-    // Защита: при редактировании проверяем владельца
     if (editingAdId) {
         const original = adsCache.find(a => String(a.id) === String(editingAdId));
         if (original && String(original.userId) !== String(currentUser.id)) {
@@ -466,19 +480,16 @@ function renderDetailModalContent(ad) {
     const sn = document.getElementById('detailSellerName');
     if (sn) sn.textContent = ad.userName || 'Продавец';
 
-    // Шестерёнка редактирования — только для своих объявлений
     const settingsContainer = document.querySelector('.detail-settings-container');
     if (settingsContainer) {
         settingsContainer.style.display = isOwner ? 'block' : 'none';
     }
 
-    // Кнопка "Написать" — скрываем для своих объявлений
     const writeBtn = document.querySelector('.island-write-btn');
     if (writeBtn) {
         writeBtn.style.display = isOwner ? 'none' : 'block';
     }
 
-    // Аватар продавца через прокси
     const avatarEl = document.getElementById('detailSellerAvatar');
     if (avatarEl) {
         renderAvatar(avatarEl, ad.userName, ad.userPhoto);

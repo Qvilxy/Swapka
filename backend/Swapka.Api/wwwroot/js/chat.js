@@ -1111,45 +1111,103 @@ function removeAttachedPhoto(index) {
 }
 
 // ============================================================
-// ДЕЙСТВИЯ С СООБЩЕНИЕМ
+// ДЕЙСТВИЯ С СООБЩЕНИЕМ (long press + свайп влево = ответ)
 // ============================================================
 
 function initMessageLongPress(msgElement, msgId, isMine) {
     msgElement.addEventListener('contextmenu', e => e.preventDefault());
 
     let timer = null;
-    const start = () => {
+    let startX = 0, startY = 0;
+    let swiping = false, triggered = false;
+
+    const start = (x, y) => {
         if (editingMessageId) return;
+        startX = x; startY = y;
+        swiping = true; triggered = false;
         timer = setTimeout(() => {
             if (tg.HapticFeedback) tg.HapticFeedback.selectionChanged();
             showMessageActions(msgId, isMine);
         }, 500);
     };
-    const end = () => { if (timer) { clearTimeout(timer); timer = null; } };
 
-    msgElement.addEventListener('touchstart', start, { passive: true });
-    msgElement.addEventListener('mousedown', start);
+    const move = (x, y) => {
+        if (!swiping) return;
+        const dx = startX - x;
+        const dy = Math.abs(startY - y);
+
+        if (Math.abs(dx) > 8 || dy > 8) {
+            if (timer) { clearTimeout(timer); timer = null; }
+        }
+
+        // Свайп влево → ответ
+        if (dx > 40 && dy < 30 && !triggered) {
+            triggered = true;
+            swiping = false;
+            if (timer) { clearTimeout(timer); timer = null; }
+            if (tg.HapticFeedback) tg.HapticFeedback.impactOccurred('light');
+            msgElement.style.transition = 'transform 0.15s';
+            msgElement.style.transform = 'translateX(-20px)';
+            setTimeout(() => {
+                msgElement.style.transform = '';
+                setTimeout(() => { msgElement.style.transition = ''; }, 150);
+            }, 150);
+            selectedMessageId = msgId;
+            selectedMessageIsMine = isMine;
+            startReplyMessage();
+        }
+    };
+
+    const end = () => {
+        swiping = false;
+        if (timer) { clearTimeout(timer); timer = null; }
+    };
+
+    msgElement.addEventListener('touchstart', (e) => {
+        start(e.touches[0].clientX, e.touches[0].clientY);
+    }, { passive: true });
+
+    msgElement.addEventListener('touchmove', (e) => {
+        move(e.touches[0].clientX, e.touches[0].clientY);
+    }, { passive: true });
+
     msgElement.addEventListener('touchend', end);
+    msgElement.addEventListener('mousedown', (e) => start(e.clientX, e.clientY));
     msgElement.addEventListener('mouseup', end);
-    msgElement.addEventListener('touchmove', end);
 }
 
 function showMessageActions(msgId, isMine) {
     selectedMessageId = msgId;
     selectedMessageIsMine = !!isMine;
 
-    // Чужие сообщения — только "Ответить"
+    const msgEl = document.querySelector(`.chat-message[data-msg-id="${msgId}"]`);
+    const isPhoto = msgEl && msgEl.classList.contains('photo-msg');
+
+    // Чужие — только "Ответить". Фото — без "Изменить"
     const editBtn = document.getElementById('menuEditBtn');
     const deleteBtn = document.getElementById('menuDeleteBtn');
-    if (editBtn) editBtn.style.display = isMine ? 'flex' : 'none';
+    if (editBtn) editBtn.style.display = (isMine && !isPhoto) ? 'flex' : 'none';
     if (deleteBtn) deleteBtn.style.display = isMine ? 'flex' : 'none';
 
     const overlay = document.getElementById('msgOverlay');
     const widget = document.getElementById('msgActionWidget');
-    const msgEl = document.querySelector(`.chat-message[data-msg-id="${msgId}"]`);
 
     if (overlay) overlay.classList.add('active');
     if (msgEl) msgEl.classList.add('msg-selected');
+
+    // Растягиваем ленту на весь экран, убираем поле ввода (нет белой полосы)
+    const chatScreen = document.getElementById('chatScreen');
+    if (chatScreen) chatScreen.classList.add('msg-menu-open');
+
+    // Скрываем пилюлю, карточку объявления и баннеры
+    const toHide = [
+        document.querySelector('.chat-header-pill-container'),
+        document.getElementById('chatAdToggleWrapper'),
+        document.getElementById('replyBanner'),
+        document.getElementById('editBanner'),
+        document.getElementById('attachedPhotosContainer')
+    ];
+    toHide.forEach(el => { if (el) el.classList.add('msg-action-dimmed'); });
 
     if (widget) {
         widget.classList.add('active');
@@ -1157,10 +1215,27 @@ function showMessageActions(msgId, isMine) {
             requestAnimationFrame(() => {
                 const rect = msgEl.getBoundingClientRect();
                 const widgetWidth = widget.offsetWidth || 180;
+                const widgetHeight = widget.offsetHeight || 140;
+
                 let left = isMine ? rect.right - widgetWidth : rect.left;
                 left = Math.max(12, Math.min(left, window.innerWidth - widgetWidth - 12));
+
+                // Последние 3 сообщения — меню НАД сообщением, остальные — ПОД
+                const allMsgs = Array.from(document.querySelectorAll('.chat-message'));
+                const idx = allMsgs.indexOf(msgEl);
+                const isLastThree = idx >= allMsgs.length - 3;
+
+                let top;
+                if (isLastThree) {
+                    top = rect.top - widgetHeight - 8;
+                    if (top < 80) top = rect.bottom + 8;
+                } else {
+                    top = rect.bottom + 8;
+                    if (top + widgetHeight > window.innerHeight - 80) top = rect.top - widgetHeight - 8;
+                }
+
                 widget.style.left = left + 'px';
-                widget.style.top = (rect.bottom + 8) + 'px';
+                widget.style.top = top + 'px';
                 widget.style.transform = 'none';
                 widget.style.bottom = 'auto';
             });
@@ -1175,6 +1250,10 @@ function closeMessageActions() {
     if (overlay) overlay.classList.remove('active');
     if (widget) widget.classList.remove('active');
     document.querySelectorAll('.chat-message.msg-selected').forEach(el => el.classList.remove('msg-selected'));
+    document.querySelectorAll('.msg-action-dimmed').forEach(el => el.classList.remove('msg-action-dimmed'));
+
+    const chatScreen = document.getElementById('chatScreen');
+    if (chatScreen) chatScreen.classList.remove('msg-menu-open');
 }
 
 // ---------- УДАЛЕНИЕ С ПОДТВЕРЖДЕНИЕМ ----------

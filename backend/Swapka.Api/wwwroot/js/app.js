@@ -156,13 +156,12 @@ function initDetailSwipeToClose() {
 }
 
 // ============================================================
-// DEEP LINK — ?chat=, ?ad=, ?screen=, start_param
+// DEEP LINK
 // ============================================================
 
 async function handleDeepLink() {
     const params = new URLSearchParams(window.location.search);
 
-    // Telegram передаёт startapp через initDataUnsafe.start_param
     let startParam = null;
     try {
         startParam = tg.initDataUnsafe?.start_param || null;
@@ -184,7 +183,6 @@ async function handleDeepLink() {
         }
     }
 
-    // ---------- Открыть чат ----------
     if (chatId && Number.isFinite(parseInt(chatId))) {
         try {
             const res = await fetch(`/api/chats/${chatId}/meta`);
@@ -214,7 +212,6 @@ async function handleDeepLink() {
         return;
     }
 
-    // ---------- Профиль из start_param ----------
     if (profileId) {
         try {
             const res = await fetch(`/api/users/${profileId}`);
@@ -233,7 +230,6 @@ async function handleDeepLink() {
         return;
     }
 
-    // ---------- Объявление из start_param ----------
     if (adIdFromParam) {
         try {
             const ads = await refreshAdsCache();
@@ -249,7 +245,6 @@ async function handleDeepLink() {
         return;
     }
 
-    // ---------- Открыть чужой профиль через ?screen= ----------
     const screen = params.get('screen');
     if (screen === 'otherProfile') {
         const userId = params.get('userId');
@@ -271,7 +266,6 @@ async function handleDeepLink() {
         return;
     }
 
-    // ---------- Открыть объявление через ?ad= ----------
     const adId = params.get('ad');
     if (adId) {
         try {
@@ -319,7 +313,13 @@ function bindEvents() {
         let searchTimeout;
         searchInput.addEventListener('input', (e) => {
             clearTimeout(searchTimeout);
-            searchTimeout = setTimeout(() => renderAds(e.target.value), 250);
+            searchTimeout = setTimeout(() => {
+                if (typeof applyFilters === 'function') {
+                    applyFilters();
+                } else {
+                    renderAds(e.target.value);
+                }
+            }, 250);
         });
     }
 
@@ -348,7 +348,6 @@ function bindEvents() {
 
 async function initApp() {
     try {
-        // Полный экран ещё раз перед загрузкой
         try { forceFullscreen(); } catch (e) {}
 
         await Promise.all([
@@ -368,6 +367,10 @@ async function initApp() {
         try { setupProfile(); } catch (e) { console.warn('Profile error:', e); }
 
         setRandomSearchPlaceholder();
+
+        // Инициализация фильтров
+        if (typeof initFilters === 'function') initFilters();
+
         await renderAds();
 
         try { updateProfileStars(currentUser.id, 'myProfileStars'); } catch (e) {}
@@ -394,17 +397,14 @@ async function initApp() {
         bindEvents();
         wrapRenderFunctions();
 
-        // Автопривязка к боту (через API, НЕ sendData)
         setTimeout(() => {
             try { linkTelegramBot(); } catch (e) { console.warn('Bot link error:', e); }
         }, 2000);
 
-        // Deep links
         setTimeout(() => {
             try { handleDeepLink(); } catch (e) { console.warn('Deep link error:', e); }
         }, 600);
 
-        // Финальный fullscreen после полной загрузки
         try { forceFullscreen(); } catch (e) {}
 
         console.log('[Swapka] Инициализация завершена. Пользователь:', currentUser);

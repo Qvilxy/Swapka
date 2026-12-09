@@ -3,7 +3,9 @@
      ГЛАВНАЯ
      ============================================================ -->
 <div class="page active" id="pageHome" data-screen-id="home">
-    <div class="search-container">
+
+    <!-- Парящая строка поиска + избранное -->
+    <div class="search-container floating-search">
         <div class="search-bar">
             <div class="search-icon">
                 <svg viewBox="0 0 24 24">
@@ -11,7 +13,7 @@
                     <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
                 </svg>
             </div>
-            <input type="text" class="search-input" id="searchInput" placeholder="Загрузка...">
+            <input type="text" class="search-input" id="searchInput" placeholder="Что ищем сегодня?">
         </div>
         <button class="fav-search-btn" onclick="navigateToFavorites()">
             <svg viewBox="0 0 24 24">
@@ -19,17 +21,32 @@
             </svg>
         </button>
     </div>
+
+    <!-- Фильтры: категория и город -->
+    <div class="filters-row" id="filtersRow">
+        <div class="filter-dropdown" id="filterCategory">
+            <button class="filter-btn" type="button" onclick="toggleFilter('category')">
+                <svg class="filter-chevron" viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg>
+                <span class="filter-label" id="filterCategoryLabel">Категория</span>
+            </button>
+            <div class="filter-menu" id="filterCategoryMenu"></div>
+        </div>
+
+        <div class="filter-dropdown" id="filterCity">
+            <button class="filter-btn" type="button" onclick="toggleFilter('city')">
+                <svg class="filter-chevron" viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg>
+                <span class="filter-label" id="filterCityLabel">Город</span>
+            </button>
+            <div class="filter-menu" id="filterCityMenu"></div>
+        </div>
+    </div>
+
     <div class="ads-grid" id="adsGrid"></div>
 </div>
 
 <!-- ============================================================
-     ИЗБРАННОЕ (простой заголовок по центру, без стрелки)
+     ИЗБРАННОЕ (без заголовка)
      ============================================================ -->
 <div class="page" id="pageFavorites" data-screen-id="favorites">
-    <div class="search-container">
-        <div style="width: 100%; text-align: center; font-weight: 800; font-size: 20px; color: var(--text-primary);">
-            Избранное
-        </div>
-    </div>
     <div class="ads-grid" id="favGrid"></div>
 </div>

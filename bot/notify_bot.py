@@ -16,7 +16,6 @@ from telegram.error import InvalidToken
 # КОНФИГ
 # ============================================================
 
-BOT_TOKEN = "Заглушка"
 BOT_USERNAME = "swapka_bot"
 API_BASE = "http://localhost:5172"
 HOOK_PORT = 8099
@@ -32,6 +31,29 @@ logging.basicConfig(
 log = logging.getLogger("notify")
 
 app: Application | None = None
+
+
+# ============================================================
+# ЗАГРУЗКА ТОКЕНА БОТА (из переменной окружения или bot/.env)
+# ============================================================
+
+def _load_token():
+    # Сначала переменная окружения
+    env_val = os.environ.get("SWAPKA_BOT_TOKEN", "").strip()
+    if env_val:
+        return env_val
+    # Затем файл bot/.env
+    env_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), '.env')
+    if os.path.exists(env_path):
+        with open(env_path, 'r', encoding='utf-8') as f:
+            for line in f:
+                line = line.strip()
+                if line.startswith('SWAPKA_BOT_TOKEN='):
+                    return line.split('=', 1)[1].strip()
+    return ""
+
+
+BOT_TOKEN = _load_token()
 
 
 # ============================================================
@@ -327,6 +349,10 @@ async def health_handler(request):
 
 async def main():
     global app, MINI_APP_BASE
+
+    if not BOT_TOKEN:
+        log.critical("BOT TOKEN не найден! Создай bot/.env со строкой SWAPKA_BOT_TOKEN=...")
+        return
 
     log.info("Waiting for tunnel URL...")
     for _ in range(20):
